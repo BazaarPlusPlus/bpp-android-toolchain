@@ -9,6 +9,7 @@ component are authoritative. Exact revisions are in `eng/components.lock.json`.
 | Component | Path | License | Copyright | License text |
 |---|---|---|---|---|
 | LemonLoader / MelonLoader | `src/LemonLoader` | Apache-2.0 | 2020-2022 Lava Gang; Android port 2026 Jitsu | [LICENSE.md](src/LemonLoader/LICENSE.md), [NOTICE.txt](src/LemonLoader/NOTICE.txt) |
+| LemonLoader.Patcher v2.1.0 | `src/LemonLoader.Patcher` | Apache-2.0 | 2026 Jitsu | [LICENSE](src/LemonLoader.Patcher/LICENSE), [NOTICE](src/LemonLoader.Patcher/NOTICE) |
 | Dobby | `src/Dobby` | Apache-2.0 | Dobby authors (jmpews) | [LICENSE](src/Dobby/LICENSE) |
 | Il2CppInterop | `src/Il2CppInterop` | LGPL-3.0-only | knah, BepInEx and contributors | [LICENSE](src/Il2CppInterop/LICENSE) |
 | MonoMod | `src/MonoMod` | MIT | 2015-2020 0x0ade | [LICENSE](src/MonoMod/LICENSE) |
