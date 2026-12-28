@@ -193,6 +193,24 @@
       "notes": "Pruned files serve desktop and Mono targets only; the Android build does not read them."
     },
     {
+      "name": "LemonLoader.Patcher",
+      "path": "src/LemonLoader.Patcher",
+      "version": "v2.1.0",
+      "upstreamUrl": "https://github.com/LemonLoaderX/LemonLoader.Patcher",
+      "sourceUrl": "https://github.com/LemonLoaderX/LemonLoader.Patcher",
+      "retrievalUrl": "https://github.com/tonykae/LemonLoader.Patcher",
+      "commit": "636d2fd83aa46a6fde3e11a48bb615bbb37bc22d",
+      "originalTree": "8012bc9904c00f64cd47e25256c4df27d6d33a01",
+      "importedTree": "8012bc9904c00f64cd47e25256c4df27d6d33a01",
+      "verbatim": true,
+      "license": "Apache-2.0",
+      "licenseFiles": [
+        "LICENSE",
+        "NOTICE"
+      ],
+      "prunedPaths": []
+    },
+    {
       "name": "Dobby",
       "path": "src/Dobby",
       "upstreamUrl": "https://github.com/jmpews/Dobby",

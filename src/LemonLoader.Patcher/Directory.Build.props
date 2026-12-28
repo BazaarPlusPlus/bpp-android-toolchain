@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <Version>2.1.0</Version>
+    <BundledIl2CppInteropRevision>7394c459d96f85aecc119ed11cf33e6dbe264a63</BundledIl2CppInteropRevision>
+    <BundledIl2CppInteropRepositoryUrl>https://github.com/LemonLoaderX/Il2CppInterop.git</BundledIl2CppInteropRepositoryUrl>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="BundledIl2CppInteropRevision"
+                      Value="$(BundledIl2CppInteropRevision)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'LemonLoader.Patcher.Core'">
+    <Using Include="LemonLoader.Patcher.Core" />
+  </ItemGroup>
+</Project>
