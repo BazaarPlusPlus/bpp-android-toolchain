@@ -9,6 +9,12 @@ compatible revision in a private source cache. MonoMod master remains the legacy
 runtime main branding and latest Harmony source do not implicitly change the
 product's .NET 11 / Harmony 2.10 / MonoMod 22 support contract.
 
+Superseded in part (2026-12-28): the dependency sources are now vendored in the
+bpp-android-toolchain monorepo. Their pins are tree hashes in its
+`eng/components.lock.json`; sibling/cache selection, cloning and JavaInteropOnly
+preparation below no longer apply to them. The runtime source, which is archived
+in its own repository, still follows this note.
+
 ## Problem
 
 An unpublished parent lock and command wrappers duplicate product ownership.

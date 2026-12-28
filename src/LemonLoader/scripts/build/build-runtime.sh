@@ -6,6 +6,7 @@ revision=${3:?pinned revision}
 rid=${4:?runtime RID}
 mode=${5:-build}
 policy=${6:-locked}
+archive_revision=${7:-}
 [[ $policy == locked || $policy == development ]]
 source_root=$(realpath -e "$source_root")
 root=$(realpath -m "$root")
@@ -27,6 +28,10 @@ if [[ $source_root == /mnt/[a-z]/* ]] && command -v git.exe >/dev/null 2>&1; the
 fi
 actual_revision=$("${source_git[@]}" rev-parse HEAD)
 actual_revision=${actual_revision%$'\r'}
+# The source archive republishes the pinned revision under its own root commit.
+if [[ -n $archive_revision && $actual_revision == "$archive_revision" ]]; then
+    actual_revision=$revision
+fi
 if [[ $policy == locked ]]; then
     [[ $actual_revision == "$revision" ]]
 fi

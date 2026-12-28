@@ -111,6 +111,18 @@ printf '%s\n' "$@" > artifacts/packages/Release/Shipping/fixture.nupkg
         if (!(Get-Content (Join-Path $development 'source-changes.patch') -Raw).Contains('tracked local change')) {
             throw 'Development source evidence missing.'
         }
+        # The archive commit builds as the pinned revision it republishes.
+        Invoke-Git @('stash', '--quiet')
+        $config.profiles.android.revision = 'a' * 40
+        $config.archiveRevision = $revision
+        Write-FixtureFile (Join-Path $product 'eng/runtime-profiles.json') ($config | ConvertTo-Json -Depth 5)
+        & $entry -Distribution $Distribution -RuntimeProfile android
+        $archiveArgs = Get-Content (Join-Path $output "$('a' * 40)/android-arm64/artifacts/build-args.txt") -Raw
+        if (!$archiveArgs.Contains("-p:SourceRevisionId=$('a' * 40)")) { throw 'Archive source lost the pinned revision.' }
+        $config.profiles.android.revision = $revision
+        $config.archiveRevision = 'b' * 40
+        Write-FixtureFile (Join-Path $product 'eng/runtime-profiles.json') ($config | ConvertTo-Json -Depth 5)
+        Invoke-Git @('stash', 'pop', '--quiet')
         Invoke-Git @('add', 'build.sh')
         Invoke-Git @('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--quiet', '-m', 'another source revision')
         Reject { & $entry -Distribution $Distribution -RuntimeProfile android -SourceRoot $source -Plan } 'exit code'

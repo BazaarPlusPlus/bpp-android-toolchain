@@ -21,6 +21,24 @@ add_compile_options(
 set(DOBBY_DEBUG OFF CACHE BOOL "" FORCE)
 add_subdirectory("${LEMON_DOBBY_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/dependencies/dobby" EXCLUDE_FROM_ALL)
 
+# Dobby reads its version from its own .git, which vendored source does not have.
+# Supply the locked revision here so that the source tree stays verbatim.
+set(LEMON_DOBBY_REVISION "" CACHE STRING "Upstream commit of the Dobby source")
+if(NOT LEMON_DOBBY_REVISION MATCHES "^[0-9a-f]+$")
+    message(FATAL_ERROR "Set LEMON_DOBBY_REVISION to the Dobby source commit")
+endif()
+string(SUBSTRING "${LEMON_DOBBY_REVISION}" 0 7 LEMON_DOBBY_SHORT_REVISION)
+foreach(dobby_target dobby dobby_static)
+    get_target_property(dobby_definitions ${dobby_target} COMPILE_DEFINITIONS)
+    string(REPLACE "Dobby-unknown" "Dobby-${LEMON_DOBBY_SHORT_REVISION}"
+        dobby_definitions "${dobby_definitions}")
+    if(NOT dobby_definitions MATCHES "Dobby-${LEMON_DOBBY_SHORT_REVISION}")
+        message(FATAL_ERROR "Dobby build version does not identify ${LEMON_DOBBY_REVISION}")
+    endif()
+    set_target_properties(${dobby_target} PROPERTIES COMPILE_DEFINITIONS "${dobby_definitions}")
+endforeach()
+message(STATUS "[Dobby] stamped Dobby-${LEMON_DOBBY_SHORT_REVISION}")
+
 add_library(plthook STATIC third_party/plthook/plthook_elf.c)
 target_include_directories(plthook PUBLIC third_party/plthook)
 

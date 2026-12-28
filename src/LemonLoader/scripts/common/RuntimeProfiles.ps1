@@ -26,7 +26,10 @@ function Get-RuntimeProfile {
         (($value.rid -eq 'android-arm64') -ne ($value.cryptoBackend -eq 'android-jni'))) {
         throw "Invalid runtime profile '$Name'."
     }
+    if ($config.archiveRevision -cnotmatch '^[0-9a-f]{40}$') { throw 'Invalid runtime archive revision.' }
     $value | Add-Member -NotePropertyName name -NotePropertyValue $Name
+    # The source archive is a new root commit with the pinned revision's source.
+    $value | Add-Member -NotePropertyName archiveRevision -NotePropertyValue $config.archiveRevision
     return $value
 }
 
@@ -46,8 +49,37 @@ function Get-RuntimeSourceRoot {
     param([Parameter(Mandatory)]$Profile,
           [string]$RepositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..')),
           [string]$SourceRoot)
-    return Get-PinnedSourceRoot -Name dotnet-runtime -Revision $Profile.revision `
+    return Get-PinnedSourceRoot -Name dotnet-runtime -Revision $Profile.archiveRevision, $Profile.revision `
         -RepositoryRoot $RepositoryRoot -SourceRoot $SourceRoot
+}
+
+function Install-RuntimeProfilePack {
+    param([Parameter(Mandatory)]$Profile, [Parameter(Mandatory)][string]$Destination)
+    if (!$Profile.PSObject.Properties['packUrl']) { throw "No published runtime pack for profile '$($Profile.name)'." }
+    if ($Profile.packUrl -notmatch '^https://' -or $Profile.packSha256 -cnotmatch '^[0-9a-f]{64}$') {
+        throw "Invalid runtime pack release for profile '$($Profile.name)'."
+    }
+    $destination = [IO.Path]::GetFullPath($Destination)
+    if (Test-Path -LiteralPath $destination) {
+        Test-RuntimeProfilePack -Root $destination -Profile $Profile
+        return
+    }
+    $staging = "$destination.download-$([Guid]::NewGuid().ToString('N'))"
+    [void][IO.Directory]::CreateDirectory($staging)
+    try {
+        $archive = Join-Path $staging 'pack.zip'
+        Invoke-WebRequest -Uri $Profile.packUrl -OutFile $archive -MaximumRetryCount 3 -RetryIntervalSec 5
+        $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($hash -cne $Profile.packSha256) {
+            throw "Runtime pack SHA-256 mismatch: expected $($Profile.packSha256), got $hash."
+        }
+        $pack = Join-Path $staging 'pack'
+        Expand-Archive -LiteralPath $archive -DestinationPath $pack
+        Test-RuntimeProfilePack -Root $pack -Profile $Profile
+        [IO.Directory]::Move($pack, $destination)
+    } finally {
+        Remove-Item -LiteralPath $staging -Recurse -Force
+    }
 }
 
 function Get-RuntimeProfileSelection {

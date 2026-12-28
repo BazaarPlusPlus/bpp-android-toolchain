@@ -22,16 +22,7 @@ $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 . (Join-Path $PSScriptRoot 'common/AndroidDependencies.ps1')
 . (Join-Path $PSScriptRoot 'common/RuntimeProfiles.ps1')
 $profile = Get-RuntimeProfile -Name $RuntimeProfile
-$dependencies = Get-AndroidDependencies
-$interop = Get-AndroidDependencySourceRoot -Name Il2CppInterop -SourceRoot $Il2CppInteropSourceRoot
-if ($Development) {
-    $head = @(& git -c core.longpaths=true -C $interop rev-parse HEAD)
-    if ($LASTEXITCODE -ne 0 -or $head.Count -ne 1 -or $head[0].Trim() -notmatch '^[0-9a-f]{40}$') {
-        throw "Interop source is not a valid checkout: '$interop'."
-    }
-} else {
-    Assert-AndroidSourceCheckout -Path $interop -Revision $dependencies.AndroidIl2CppInteropRevision -AllowUntracked
-}
+$interop = (Assert-AndroidDependencySource -Name Il2CppInterop -SourceRoot $Il2CppInteropSourceRoot -AllowDirty:$Development).Path
 & (Join-Path $PSScriptRoot 'test/test-scripts.ps1')
 & (Join-Path $PSScriptRoot 'test/test-source-dependencies.ps1')
 foreach ($name in @('Il2CppInterop.Runtime.Tests', 'Il2CppInterop.Generator.Tests')) {
@@ -73,6 +64,6 @@ if (!$SkipAndroid) {
         throw 'Selected Android Release repack is not deterministic.'
     }
 }
-& git -C $repositoryRoot diff --check
+& git -C $repositoryRoot diff --check -- .
 if ($LASTEXITCODE -ne 0) { throw 'Loader diff contains whitespace errors.' }
 Write-Host "Loader verification passed. Profile=$($profile.name); Development=$Development; SkipAndroid=$SkipAndroid; SkipDesktop=$SkipDesktop"

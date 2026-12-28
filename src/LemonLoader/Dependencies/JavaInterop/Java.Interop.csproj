@@ -11,18 +11,22 @@
     <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="$(JavaInteropSource)/src/Java.Interop/**/*.cs"
-             Exclude="$(JavaInteropSource)/src/Java.Interop/obj/**;$(JavaInteropSource)/src/Java.Interop/bin/**;$(JavaInteropSource)/src/Java.Interop/Java.Interop/JniLocationException.cs" />
+    <Compile Include="$(JavaInteropSourceRoot)/src/Java.Interop/**/*.cs"
+             Exclude="$(JavaInteropSourceRoot)/src/Java.Interop/obj/**;$(JavaInteropSourceRoot)/src/Java.Interop/bin/**;$(JavaInteropSourceRoot)/src/Java.Interop/Java.Interop/JniLocationException.cs" />
     <ProjectReference Include="JniEnvironmentGenerator.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <Target Name="ValidateSource" BeforeTargets="PrepareForBuild">
-    <Error Condition="!Exists('$(JavaInteropSource)/src/Java.Interop/Java.Interop/JniRuntime.cs')" Text="Run scripts/setup-android-dependencies.ps1 to prepare Java.Interop source." />
+    <Error Condition="!Exists('$(JavaInteropSourceRoot)/src/Java.Interop/Java.Interop/JniRuntime.cs')" Text="Java.Interop source was not found; build from a complete monorepo checkout." />
   </Target>
-  <Target Name="VerifySourceRevision" BeforeTargets="PrepareForBuild">
-    <Exec Command="git -C &quot;$(JavaInteropSourceRoot)&quot; rev-parse HEAD" ConsoleToMSBuild="true" StandardOutputImportance="low">
-      <Output TaskParameter="ConsoleOutput" PropertyName="ActualJavaInteropRevision" />
+  <Target Name="VerifySourceTree" BeforeTargets="PrepareForBuild">
+    <!-- HEAD:./ is the committed Git tree of the source directory itself. -->
+    <Exec Command="git -C &quot;$(JavaInteropSourceRoot)&quot; rev-parse HEAD:./" ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="ActualJavaInteropTree" />
     </Exec>
-    <Error Condition="'$(ActualJavaInteropRevision)' != '$(JavaInteropRevision)'" Text="Java.Interop source does not match the product pin." />
+    <PropertyGroup>
+      <ComponentLock>$([System.IO.File]::ReadAllText('$(ComponentLockFile)'))</ComponentLock>
+    </PropertyGroup>
+    <Error Condition="!$(ComponentLock.Contains('&quot;importedTree&quot;: &quot;$(ActualJavaInteropTree)&quot;'))" Text="Java.Interop source tree '$(ActualJavaInteropTree)' does not match eng/components.lock.json." />
   </Target>
   <Target Name="GenerateEnvironment" BeforeTargets="CoreCompile">
     <MakeDir Directories="$(IntermediateOutputPath)" />

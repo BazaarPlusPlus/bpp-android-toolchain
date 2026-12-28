@@ -6,7 +6,8 @@ $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $fixture = Join-Path $repositoryRoot ('Output/Tests/PublicationScan/' + [Guid]::NewGuid().ToString('N'))
 . (Join-Path $PSScriptRoot '../common/TestFixtures.ps1')
 try {
-    $product = Join-Path $fixture 'Product'
+    $monorepo = Join-Path $fixture 'Monorepo'
+    $product = Join-Path $monorepo 'src/Product'
     $source = Join-Path $fixture 'Selected Source'
     $nested = Join-Path $fixture 'Nested Origin'
     function Write-Fixture([string]$Path, [string]$Text) {
@@ -35,11 +36,11 @@ try {
         }
         throw 'Expected publication input rejection.'
     }
-    $null = Initialize $product
+    $null = Initialize $monorepo
     [void][IO.Directory]::CreateDirectory((Join-Path $product 'scripts'))
     Copy-Item -LiteralPath (Join-Path $repositoryRoot 'scripts/scan-publication.ps1') -Destination (Join-Path $product 'scripts')
     Write-Fixture (Join-Path $product '.gitleaksignore') "# No fixture exceptions\n"
-    $null = Commit $product
+    $null = Commit $monorepo
     $firstNested = Initialize $nested
     Write-Fixture (Join-Path $nested 'input.txt') 'second'
     $secondNested = Commit $nested
@@ -69,7 +70,7 @@ exit ([int]$env:LEMON_SCAN_EXIT)
             -RuntimeRepository ($source + [IO.Path]::DirectorySeparatorChar) -RuntimeUpstreamBase $baseline
         $calls = @(Get-Content -LiteralPath $log | ForEach-Object { ,(ConvertFrom-Json -InputObject $_) })
         if ($calls.Count -ne 4) { throw 'Selected/nested sources were skipped or scanned twice.' }
-        if ($calls[0][-1] -cne $product -or $calls[0] -notcontains '--log-opts=HEAD' -or
+        if ($calls[0][-1] -cne $monorepo -or $calls[0] -notcontains '--log-opts=HEAD' -or
             $calls[1][-1] -cne $source -or $calls[1] -notcontains "--log-opts=$baseline..HEAD" -or
             $calls[2][-1] -cne (Join-Path $source 'nested') -or $calls[2] -notcontains '--log-opts=HEAD' -or
             $calls[3][-1] -cne $archive -or $calls[3] -notcontains '--max-archive-depth=2') { throw 'Scanner range/archive arguments changed.' }

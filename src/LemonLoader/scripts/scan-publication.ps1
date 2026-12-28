@@ -60,7 +60,10 @@ function Add-RepositoryTree([string]$Path) {
     }
 }
 # Preflight all selected inputs before invoking the scanner.
-Add-RepositoryTree $repositoryRoot
+# This product is a directory of the monorepo; its producing history is the whole repository.
+$productRepository = @(& git -c core.longpaths=true -C $repositoryRoot rev-parse --show-toplevel)
+if ($LASTEXITCODE -ne 0 -or $productRepository.Count -ne 1) { throw "Product is not in a Git checkout: '$repositoryRoot'." }
+Add-RepositoryTree $productRepository[0].Trim()
 foreach ($source in $SourceRepository) { Add-RepositoryTree $source }
 if ($runtimeRoot) { Add-RepositoryTree $runtimeRoot }
 $archives = @(foreach ($archive in $ArchivePath) {

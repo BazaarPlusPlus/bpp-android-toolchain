@@ -84,8 +84,8 @@ crypto checks establish input consistency, not source authenticity. Reviewed
 source/tool availability and published checksums remain release requirements.
 
 
-The source repository is maintained at `LemonLoaderX/runtime`. Both active
-profiles use one pinned official-main revision on `main`. The old
+The source is archived in `BazaarPlusPlus/dotnet-runtime-android`. Both active
+profiles use one pinned revision. The old
 CPU discovery, affinity and NULL-handle fixes are already upstream and are not
 reapplied. Optional PAL/host diagnostics from the retired .NET 10 patch stack
 are not required startup markers. Source setup/build, toolchain and publication commands are in

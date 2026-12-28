@@ -18,7 +18,9 @@ $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot '../common/Cleanup.ps1')
 $profile=Get-RuntimeProfile -Name $RuntimeProfile
 $revision=(& git -C $RuntimeSourceRoot rev-parse HEAD).Trim()
-if ($LASTEXITCODE -or (!$Development -and $revision -cne $profile.revision)) { throw 'Runtime source revision mismatch.' }
+if ($LASTEXITCODE) { throw 'Could not read the runtime source revision.' }
+if ($revision -ceq $profile.archiveRevision) { $revision=$profile.revision }
+if ((!$Development -and $revision -cne $profile.revision)) { throw 'Runtime source revision mismatch.' }
 if ((Get-FileHash -LiteralPath $Nupkg).Hash -ine $ExpectedSha256) { throw 'Runtime nupkg hash mismatch.' }
 $repository=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $work=Join-Path $repository ('Output/RuntimePreparation/'+[Guid]::NewGuid().ToString('N'))

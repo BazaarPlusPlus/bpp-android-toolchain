@@ -1,7 +1,7 @@
 # Security policy
 
 Please report vulnerabilities through GitHub's private vulnerability reporting
-for `LemonLoaderX/LemonLoader`. Do not open a public issue for a vulnerability
+for `BazaarPlusPlus/bpp-android-toolchain`. Do not open a public issue for a vulnerability
 that could enable arbitrary file writes, path traversal, signature confusion,
 or unsafe native code loading.
 

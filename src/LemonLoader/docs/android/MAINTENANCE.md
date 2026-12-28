@@ -21,24 +21,24 @@ Do not mix a major upstream rebase with a runtime or payload-format migration.
 | Dependency | Maintained form |
 | --- | --- |
 | Android NDK | Exact r27d revision in `eng/AndroidDependencies.props` |
-| Dobby | Source fork built by the bootstrap CMake graph |
+| Dobby | Vendored source built by the bootstrap CMake graph |
 | plthook | Unmodified vendored source with commit provenance |
-| Il2CppInterop | Source fork; Runtime/HarmonySupport and CLI built from it |
-| HarmonyX | Source fork with CoreCLR emit and resolver fixes |
-| MonoMod | Source fork plus its pinned MonoMod.Common submodule |
+| Il2CppInterop | Vendored source; Runtime/HarmonySupport and CLI built from it |
+| HarmonyX | Vendored source with CoreCLR emit and resolver fixes |
+| MonoMod | Vendored source plus its nested MonoMod.Common component |
 | CoreCLR | Versioned runtime artifact built from the complete runtime fork |
 
 Each product has one maintained dependency manifest. Build scripts read it
 instead of copying revisions into parameter defaults. Generated manifests carry
 the exact hashes for a particular artifact.
 
-## Updating a source fork
+## Updating vendored source
 
 1. Rebase or replay its small patch stack on the reviewed upstream base.
 2. Keep each root-cause fix and its regression in one reviewable commit.
-3. Update the fork's `PATCHES.md` and removal condition.
-4. Build and test the fork independently.
-5. Update the single dependency manifest in the consuming product.
+3. Update the component's `PATCHES.md` and removal condition.
+4. Build and test the component independently.
+5. Update its entry in `eng/components.lock.json` at the monorepo root.
 6. Run the consumer probe and its normal release validation.
 
 Do not compensate for a source incompatibility with a post-build IL or byte
@@ -84,9 +84,8 @@ baseline selection, optional additions, and local/CI preview commands.
 
 CI generates the release body from commits. Only commit `docs/releases/<tag>.md`
 when extra upgrade or compatibility information is needed; it is prepended to
-the automatic changes. Push the reviewed commit and version tag; the tag
-workflow owns draft creation, CI asset upload and publication. Do not also
-create a Release manually. Published assets are not replaced on workflow retries;
+the automatic changes. The monorepo `Loader` workflow builds and uploads the
+release archive as a run artifact; it does not create releases. Published assets are not replaced on workflow retries;
 use a new version for binary changes and edit notes only for prose corrections.
 
 - build from a clean, reachable source revision;
@@ -112,16 +111,13 @@ use a new version for binary changes and edit notes only for prose corrections.
 From the Loader repository root, with a reviewed Gitleaks executable:
 
 ```powershell
-. ./scripts/common/AndroidDependencies.ps1
-$sources = @('Dobby', 'Il2CppInterop', 'HarmonyX', 'MonoMod') | ForEach-Object {
-    Get-AndroidDependencySourceRoot -Name $_
-}
 & ./scripts/scan-publication.ps1 -GitleaksPath "<gitleaks>" `
-    -SourceRepository $sources -ArchivePath "<final-loader-archive>"
+    -ArchivePath "<final-loader-archive>"
 ```
 
-Supply the actual producing checkouts if a build used explicit source overrides.
-The product HEAD is always scanned; explicit sources and initialized nested
+The whole monorepo HEAD, including vendored sources, is always scanned. Supply
+producing checkouts with `-SourceRepository` if a build used explicit source
+overrides; explicit sources and initialized nested
 dependencies use their own HEAD histories, never --all or private backup refs.
 Missing/mismatched nested dependencies and tracked edits reject scanning.
 Untracked/ignored source files are not audited by Git history mode. Select every
