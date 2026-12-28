@@ -1,6 +1,7 @@
 # Building Android LemonLoader
 
-Unless a block says otherwise, run commands from the Loader repository root.
+Unless a block says otherwise, run commands from the Loader directory
+(`src/LemonLoader`) of a complete monorepo checkout.
 
 ## Requirements
 
@@ -8,39 +9,49 @@ Unless a block says otherwise, run commands from the Loader repository root.
 | --- | --- |
 | PowerShell | 7 or later |
 | Product .NET SDK | Exact version in `global.json` (currently 10.0.204) |
-| Android SDK | CMake 3.22.1 or later and Ninja |
+| Android SDK | CMake 3.31.6 (`cmake;3.31.6`), which includes Ninja |
 | Java tools | JDK 21.0.8 (`JAVA_HOME`); SDK build-tools 36.0.0 for embedded callbacks |
 | Android NDK | r27d (`27.3.13750724`) |
 | Target | Android API 26+, `arm64-v8a` |
 
-Exact product dependency versions and source revisions are defined in
-`eng/AndroidDependencies.props`. Scripts read that file; revision hashes are not
-duplicated in command defaults. Runtime selection lives in
+Exact tool and dependency versions are defined in `eng/AndroidDependencies.props`;
+source commits and tree hashes in `eng/components.lock.json` at the monorepo root.
+Scripts read those files; revision hashes are not duplicated in command defaults.
+Runtime selection lives in
 `eng/runtime-profiles.json`: product SDK, Android Loader TFM (`net10.0`) and embedded
 runtime (.NET 11) are different inputs, not conflicting version requirements.
 
 ## Source dependencies
 
-The build needs Dobby, Il2CppInterop, HarmonyX, MonoMod and dotnet/android's
-Java.Interop source. Resolve URLs and revisions from the product manifest with:
+Dobby, Il2CppInterop, HarmonyX, MonoMod (with MonoMod.Common) and dotnet/android's
+Java.Interop are vendored beside Loader in `src/`. Nothing is cloned. Check them
+against the lockfile with:
 
 ```powershell
 pwsh -NoProfile -File scripts/setup-android-dependencies.ps1
 ```
 
-Setup/build selects a sibling `../Dobby`, `../Il2CppInterop`, `../HarmonyX`,
-`../MonoMod` or `../DotnetAndroid` only when its HEAD matches this product's manifest. Otherwise setup
-creates an isolated `.dependencies/<name>/<revision>` checkout. Existing sources
-are verified without fetching or switching revisions; local changes are preserved.
-Different product pins never switch a shared checkout. Builds do not fetch.
-Use ordinary git status for worktree inspection; setup/build helpers own the
-source-pin checks. No parent status/audit gate or shared environment cache is
-required. Configure local NuGet/temp caches through standard environment variables
-when needed; product commands do not redirect them to a parent temp directory.
+Builds run the same check for every component: its committed Git tree must equal
+`importedTree` in the lockfile, and it must have no modified or untracked files.
+Ignored build output is allowed. A change to vendored source, including one on a
+pull request branch, therefore needs the new tree hash in the lockfile:
+
+```powershell
+git rev-parse HEAD:src/<component>
+```
+
+Loader's own tree is not checked; it is the product being built. Assemblies are
+stamped with the locked component commits rather than the monorepo HEAD, so an
+unrelated commit does not change release binaries. After Loader source diverges
+from its locked commit, that stamp names the import base, not the exact source.
+
+`Il2CppInterop.*` 1.5.1-ci.845 packages restore from `vendor/nupkgs`; all other
+packages come from nuget.org.
 
 Use the corresponding `-DobbySourceRoot`, `-Il2CppInteropSourceRoot`,
-`-HarmonyXSourceRoot`, `-MonoModSourceRoot` or `-JavaInteropSourceRoot` for explicit external checkouts.
-Java.Interop uses a sparse checkout of `external/Java.Interop` from dotnet/android.
+`-HarmonyXSourceRoot`, `-MonoModSourceRoot` or `-JavaInteropSourceRoot` for a
+separate checkout of the same source. For Java.Interop, pass the
+`external/Java.Interop` directory of a dotnet/android checkout.
 Managed builds compile the callback helper into an embedded DEX resource with
 `ANDROID_SDK_ROOT` and `JAVA_HOME`. Compiler/build-tools versions come from
 `eng/AndroidDependencies.props`; different JDK vendors may use the same pinned
@@ -48,65 +59,21 @@ compiler version. The helper targets Java 8 bytecode and API 26. Each build uses
 fresh staging and replaces the embedded DEX only after compilation succeeds;
 old output classes never enter the DEX. It is not a separate
 APK DEX entry and does not change CoreCLR crypto packaging.
-Setup's optional `-SourceRoot <directory>` creates/verifies named checkouts there
-instead; pass those explicit paths to builds. Existing old caches are left intact.
-
-MonoMod.Common is a MonoMod submodule and must be initialized at the gitlink
-revision. Modified dependency binaries are never accepted without their
-producing source.
-
-### Relocating Existing Sources
-
-Stop builds and release handles inside source directories before moving them.
-Editor Git watchers can hold nested .git directories even without a terminal there.
-Verify each checkout's absolute Git/common directory, refs, local status and links.
-A standalone .git directory moves with the checkout; a .git file pointing outside
-it needs separate Git-metadata migration. MonoMod's nested checkout must retain
-its relative pointer into MonoMod's own .git/modules and matching gitlink.
-Inspect WSL symlinks through WSL; Windows may expose a reparse point without its
-target. Preserve external artifacts, SDK links and private outputs without
-following or deleting them. Verify refs/config/status and link targets afterward.
-
-An access-denied move is not permission to force-close another process, change
-ACLs, copy over the destination or delete source. Resolve directory handles first
-and retry the unchanged checkout. Check the runtime build lock while builds stay
-stopped, then close that check's WSL handle before a Windows directory rename:
-an open child lock file can itself prevent the rename. This requires a maintenance
-window with no new builds, not a lock held throughout the move. After a partial
-move, verify the already-moved identities and resume only the remaining sources.
-Historical absolute-path CMake caches are not portable: keep them as evidence and
-use fresh build/output roots after relocation.
-Moving sources never changes the consuming products' independent pins.
 
 ## Runtime artifact
 
 Active builds consume a local pack matching the selected runtime profile. They
-do not automatically download a pack or fall back to .NET 10. CI downloads the
-versioned assets before building; local contributors can do the same:
+do not automatically download a pack or fall back to .NET 10. Download the
+published Android pack once, as CI does:
 
 ```powershell
-. ./scripts/common/RuntimeProfiles.ps1
-$profile = Get-RuntimeProfile -Name android # or bionic
-$tag = "coreclr-$($profile.version)-$($profile.revision.Substring(0, 12))"
-$asset = "dotnet-runtime-$($profile.version)-$($profile.rid).zip"
-$download = Join-Path $PWD "Output/RuntimeDownloads/$tag/$($profile.rid)"
-gh release download $tag --repo LemonLoaderX/runtime `
-    --pattern $asset --pattern "$asset.sha256" --dir $download
-if ($LASTEXITCODE -ne 0) { throw 'Runtime download failed.' }
-$archive = Join-Path $download $asset
-$expected = ((Get-Content "$archive.sha256" -Raw).Trim() -split '\s+')[0]
-if ($expected -notmatch '^[0-9a-f]{64}$' -or
-    (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant() -cne $expected) {
-    throw 'Runtime archive SHA-256 mismatch.'
-}
-$pack = Join-Path $PWD "Output/RuntimePacks/$($profile.revision)/$($profile.rid)"
-Expand-Archive -LiteralPath $archive -DestinationPath $pack
-Test-RuntimeProfilePack -Root $pack -Profile $profile
+pwsh -NoProfile -File scripts/setup-runtime.ps1 -Pack
 ```
 
-Use a new destination, not `-Force`, when retrying an incomplete extraction.
-Existing valid packs can be reused. The archive checksum detects corruption; it
-is not an independent source signature.
+This fetches the release asset pinned by URL and SHA-256 in
+`eng/runtime-profiles.json`, validates it and installs it where builds look for
+it. An existing valid pack is reused; `-PackRoot` selects another directory.
+There is no published Bionic pack.
 
 Runtime preparation, import, development packaging and source compilation belong
 to [Runtime development](RUNTIME-DEVELOPMENT.md). They are separate from product
@@ -130,7 +97,8 @@ licenses/OpenSSL/LICENSE.txt  # Bionic only
 ```powershell
 $env:ANDROID_SDK_ROOT = "<android-sdk>"
 $env:ANDROID_NDK_ROOT = "<android-ndk-r27d>"
-pwsh -NoProfile -File scripts/setup-android-dependencies.ps1
+$env:JAVA_HOME = "<jdk-21.0.8>"
+pwsh -NoProfile -File scripts/setup-runtime.ps1 -Pack
 pwsh -NoProfile -File scripts/build.ps1 -Configuration Release
 ```
 
@@ -153,9 +121,8 @@ variants sequentially because they share staging.
 
 The product entry accepts `-RuntimeProfile android|bionic|all` without a
 parent repository or Patcher checkout. Use `all` only with per-profile pack caches.
-For local dependency edits, pass explicit source paths and `-Development`
-(alias `-AllowDirtyDependencies`) to isolate packages under
-`Output/DevelopmentReleases`. It relaxes source selection, not content or ABI
+For local dependency edits, pass `-Development` (alias `-AllowDirtyDependencies`)
+to isolate packages under `Output/DevelopmentReleases`. It relaxes source selection, not content or ABI
 validation; those outputs must not be uploaded as formal release assets.
 
 The release is game-independent. Interop assemblies, Mods, configuration,

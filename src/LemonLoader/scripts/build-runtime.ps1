@@ -29,9 +29,9 @@ foreach ($profile in Get-RuntimeProfileSelection -Name $RuntimeProfile) {
     }
     if ($IsWindows) {
         $source = ConvertTo-WslPath -Path $source -Distribution $Distribution
-        & wsl.exe -d $Distribution -- bash $script $source $output $profile.revision $profile.rid $mode $policy
+        & wsl.exe -d $Distribution -- bash $script $source $output $profile.revision $profile.rid $mode $policy $profile.archiveRevision
     } else {
-        & bash $script $source $output $profile.revision $profile.rid $mode $policy
+        & bash $script $source $output $profile.revision $profile.rid $mode $policy $profile.archiveRevision
     }
     if ($LASTEXITCODE -ne 0) {
         throw "Runtime build failed for '$($profile.name)' with exit code $LASTEXITCODE."

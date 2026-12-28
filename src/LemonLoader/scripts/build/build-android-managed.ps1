@@ -33,55 +33,30 @@ $debugSymbols = if ($Configuration -eq "Release") { "false" } else { "true" }
 $loaderPathMap = "$repositoryRoot=/_/LemonLoader"
 & (Join-Path $PSScriptRoot 'build-android-callbacks.ps1')
 
-if (!$JavaInteropSourceRoot) {
-    $JavaInteropSourceRoot = Get-PinnedSourceRoot -Name DotnetAndroid `
-        -Revision $dependencies.JavaInteropRevision -RepositoryRoot $repositoryRoot
-}
-Assert-AndroidSourceCheckout -Path $JavaInteropSourceRoot -Revision $dependencies.JavaInteropRevision -AllowUntracked
+# Stamp assemblies with the locked component commits. Otherwise the SDK would
+# use the monorepo HEAD, changing every binary with each unrelated commit.
+$loaderRevision = (Get-LockedComponent -Name LemonLoader -RepositoryRoot $repositoryRoot).Revision
+$JavaInteropSourceRoot = (Assert-AndroidDependencySource -Name Java.Interop `
+    -RepositoryRoot $repositoryRoot -SourceRoot $JavaInteropSourceRoot).Path
+# Java.Interop.csproj is a Loader project over upstream source, so it carries the Loader commit.
 dotnet build (Join-Path $repositoryRoot 'Dependencies/JavaInterop/Java.Interop.csproj') `
     --configuration $Configuration --no-incremental "-p:JavaInteropSourceRoot=$JavaInteropSourceRoot" `
     -p:DebugType=None -p:DebugSymbols=false -p:ContinuousIntegrationBuild=true `
-    "-p:PathMap=$JavaInteropSourceRoot=/_/dotnet-android"
+    "-p:SourceRevisionId=$loaderRevision" `
+    "-p:PathMap=$JavaInteropSourceRoot=/_/dotnet-android/external/Java.Interop"
 if ($LASTEXITCODE) { throw 'Building Java.Interop failed.' }
 
 function Invoke-AndroidMonoModBuild {
     param([string]$SourceRoot)
 
     $version = [string]$dependencies.AndroidMonoModVersion
-    $sourceRevision = [string]$dependencies.AndroidMonoModRevision
-    if ([string]::IsNullOrWhiteSpace($SourceRoot)) {
-        $SourceRoot = Get-AndroidDependencySourceRoot `
-            -RepositoryRoot $repositoryRoot -Name MonoMod
-    }
-    $SourceRoot = [IO.Path]::GetFullPath($SourceRoot)
-    $commonRoot = Join-Path $SourceRoot "MonoMod.Common"
-    foreach ($repository in @(
-        @{ Path = $SourceRoot; Name = "MonoMod" },
-        @{ Path = $commonRoot; Name = "MonoMod.Common" })) {
-        if (-not (Test-Path -LiteralPath (Join-Path $repository.Path ".git"))) {
-            throw "$($repository.Name) source was not found at '$($repository.Path)'."
-        }
-    }
-
-    $head = (& git -C $SourceRoot rev-parse HEAD).Trim()
-    if ($LASTEXITCODE -ne 0 -or (!$AllowDirtyDependencies -and $head -cne $sourceRevision)) {
-        throw "MonoMod source HEAD '$head' does not match '$sourceRevision'."
-    }
-    $commonRevision = (& git -C $commonRoot rev-parse HEAD).Trim()
-    if ($LASTEXITCODE -ne 0 -or $commonRevision -notmatch '^[0-9a-f]{40}$') {
-        throw "Could not resolve the MonoMod.Common submodule revision."
-    }
-    $sourceChanges = @(& git -C $SourceRoot status --porcelain --untracked-files=no)
-    if ($LASTEXITCODE -ne 0) {
-        throw "Could not inspect the MonoMod source state."
-    }
-    $commonChanges = @(& git -C $commonRoot status --porcelain --untracked-files=no)
-    if ($LASTEXITCODE -ne 0) {
-        throw "Could not inspect the MonoMod.Common source state."
-    }
-    if (($sourceChanges.Count -ne 0 -or $commonChanges.Count -ne 0) -and !$AllowDirtyDependencies) {
-        throw "MonoMod and MonoMod.Common source repositories must be clean before building."
-    }
+    # MonoMod.Common.props embeds the current year; pin the year this version shipped with.
+    $monoModCopyright = 'Copyright 2026 0x0ade'
+    $source = Assert-AndroidDependencySource -Name MonoMod -RepositoryRoot $repositoryRoot `
+        -SourceRoot $SourceRoot -AllowDirty:$AllowDirtyDependencies
+    $SourceRoot = $source.Path
+    $common = Assert-AndroidDependencySource -Name MonoMod.Common -RepositoryRoot $repositoryRoot `
+        -SourceRoot (Join-Path $SourceRoot "MonoMod.Common") -AllowDirty:$AllowDirtyDependencies
 
     $project = Join-Path $SourceRoot "MonoMod.RuntimeDetour\MonoMod.RuntimeDetour.csproj"
     $output = Join-Path $repositoryRoot "Output\Dependencies\MonoMod\$version"
@@ -104,6 +79,8 @@ function Invoke-AndroidMonoModBuild {
             -p:ImportDirectoryBuildProps=false `
             -p:ImportDirectoryBuildTargets=false `
             -p:GenerateRepositoryUrlAttribute=false `
+            "-p:SourceRevisionId=$($source.Revision)" `
+            "-p:Copyright=$monoModCopyright" `
             "-p:NativeExceptionHelperPath=$nativeHelper" `
             "-p:PathMap=$SourceRoot=/_/MonoMod"
         if ($LASTEXITCODE -ne 0) {
@@ -121,10 +98,10 @@ function Invoke-AndroidMonoModBuild {
         [ordered]@{
             formatVersion = 1
             version = $version
-            sourceRevision = $head
-            commonRevision = $commonRevision
-            dirty = ($sourceChanges.Count -ne 0 -or $commonChanges.Count -ne 0)
-            buildCommand = "dotnet build MonoMod.RuntimeDetour/MonoMod.RuntimeDetour.csproj -c Release -f net5.0 -p:DebugType=None -p:DebugSymbols=false -p:ContinuousIntegrationBuild=true -p:ImportDirectoryBuildProps=false -p:ImportDirectoryBuildTargets=false -p:GenerateRepositoryUrlAttribute=false -p:NativeExceptionHelperPath=<ndk-built-arm64-helper> -p:PathMap=<source>=/_/MonoMod"
+            sourceRevision = $source.Revision
+            commonRevision = $common.Revision
+            dirty = ($source.Dirty -or $common.Dirty)
+            buildCommand = "dotnet build MonoMod.RuntimeDetour/MonoMod.RuntimeDetour.csproj -c Release -f net5.0 -p:DebugType=None -p:DebugSymbols=false -p:ContinuousIntegrationBuild=true -p:ImportDirectoryBuildProps=false -p:ImportDirectoryBuildTargets=false -p:GenerateRepositoryUrlAttribute=false -p:SourceRevisionId=<sourceRevision> -p:Copyright='$monoModCopyright' -p:NativeExceptionHelperPath=<ndk-built-arm64-helper> -p:PathMap=<source>=/_/MonoMod"
             utilsSha256 = $utilsHash
         } | ConvertTo-Json | Set-Content `
             -LiteralPath (Join-Path $staging "lemonloader-monomod.json") `
@@ -149,23 +126,9 @@ function Invoke-AndroidHarmonyXBuild {
     param([string]$SourceRoot)
 
     $version = [string]$dependencies.AndroidHarmonyXVersion
-    $sourceRevision = [string]$dependencies.AndroidHarmonyXRevision
-    if ([string]::IsNullOrWhiteSpace($SourceRoot)) {
-        $SourceRoot = Get-AndroidDependencySourceRoot `
-            -RepositoryRoot $repositoryRoot -Name HarmonyX
-    }
-    $SourceRoot = [IO.Path]::GetFullPath($SourceRoot)
-    if (-not (Test-Path -LiteralPath (Join-Path $SourceRoot ".git"))) {
-        throw "HarmonyX source was not found at '$SourceRoot'."
-    }
-    $head = (& git -C $SourceRoot rev-parse HEAD).Trim()
-    if ($LASTEXITCODE -ne 0 -or (!$AllowDirtyDependencies -and $head -cne $sourceRevision)) {
-        throw "HarmonyX source HEAD '$head' does not match '$sourceRevision'."
-    }
-    $changes = @(& git -C $SourceRoot status --porcelain --untracked-files=no)
-    if ($LASTEXITCODE -ne 0 -or (!$AllowDirtyDependencies -and $changes.Count -ne 0)) {
-        throw "HarmonyX source repository must be clean before building."
-    }
+    $source = Assert-AndroidDependencySource -Name HarmonyX -RepositoryRoot $repositoryRoot `
+        -SourceRoot $SourceRoot -AllowDirty:$AllowDirtyDependencies
+    $SourceRoot = $source.Path
 
     $project = Join-Path $SourceRoot "Harmony\Harmony.csproj"
     $output = Join-Path $repositoryRoot "Output\Dependencies\HarmonyX\$version"
@@ -184,6 +147,7 @@ function Invoke-AndroidHarmonyXBuild {
             -p:ImportDirectoryBuildProps=false `
             -p:ImportDirectoryBuildTargets=false `
             -p:GenerateRepositoryUrlAttribute=false `
+            "-p:SourceRevisionId=$($source.Revision)" `
             "-p:PathMap=$SourceRoot=/_/HarmonyX"
         if ($LASTEXITCODE -ne 0) {
             throw "Building the Android HarmonyX source fork failed with exit code $LASTEXITCODE."
@@ -197,9 +161,9 @@ function Invoke-AndroidHarmonyXBuild {
         [ordered]@{
             formatVersion = 1
             version = $version
-            sourceRevision = $head
-            dirty = ($changes.Count -ne 0)
-            buildCommand = "dotnet build Harmony/Harmony.csproj -c Release -f netstandard2.0 -p:DebugType=None -p:DebugSymbols=false -p:ContinuousIntegrationBuild=true -p:ImportDirectoryBuildProps=false -p:ImportDirectoryBuildTargets=false -p:GenerateRepositoryUrlAttribute=false -p:PathMap=<source>=/_/HarmonyX"
+            sourceRevision = $source.Revision
+            dirty = $source.Dirty
+            buildCommand = "dotnet build Harmony/Harmony.csproj -c Release -f netstandard2.0 -p:DebugType=None -p:DebugSymbols=false -p:ContinuousIntegrationBuild=true -p:ImportDirectoryBuildProps=false -p:ImportDirectoryBuildTargets=false -p:GenerateRepositoryUrlAttribute=false -p:SourceRevisionId=<sourceRevision> -p:PathMap=<source>=/_/HarmonyX"
             assemblySha256 = $assemblyHash
         } | ConvertTo-Json | Set-Content `
             -LiteralPath (Join-Path $staging "lemonloader-harmonyx.json") `
@@ -223,11 +187,9 @@ function Invoke-AndroidHarmonyXBuild {
 Invoke-AndroidMonoModBuild -SourceRoot $MonoModSourceRoot
 Invoke-AndroidHarmonyXBuild -SourceRoot $HarmonyXSourceRoot
 
-if ([string]::IsNullOrWhiteSpace($Il2CppInteropSourceRoot)) {
-    $Il2CppInteropSourceRoot = Get-AndroidDependencySourceRoot `
-        -RepositoryRoot $repositoryRoot -Name Il2CppInterop
-}
-$Il2CppInteropSourceRoot = [System.IO.Path]::GetFullPath($Il2CppInteropSourceRoot)
+$interop = Assert-AndroidDependencySource -Name Il2CppInterop -RepositoryRoot $repositoryRoot `
+    -SourceRoot $Il2CppInteropSourceRoot -AllowDirty:$AllowDirtyDependencies
+$Il2CppInteropSourceRoot = $interop.Path
 $interopPathMap = "$Il2CppInteropSourceRoot=/_/Il2CppInterop"
 $interopHarmonyProject = Join-Path $Il2CppInteropSourceRoot `
     "Il2CppInterop.HarmonySupport\Il2CppInterop.HarmonySupport.csproj"
@@ -241,6 +203,7 @@ dotnet build $interopHarmonyProject `
     "-p:DebugType=$debugType" `
     "-p:DebugSymbols=$debugSymbols" `
     -p:ContinuousIntegrationBuild=true `
+    "-p:SourceRevisionId=$($interop.Revision)" `
     "-p:PathMap=$interopPathMap"
 if ($LASTEXITCODE -ne 0) {
     throw "The modified Il2CppInterop build failed with exit code $LASTEXITCODE."
@@ -267,6 +230,8 @@ foreach ($relativeProject in $projects) {
         -p:ForceRID=linux-bionic-arm64 `
         -p:AndroidNdkRoot="$AndroidNdkRoot" `
         -p:Il2CppInteropSourceRoot="$Il2CppInteropSourceRoot" `
+        "-p:Il2CppInteropSourceRevision=$($interop.Revision)" `
+        "-p:SourceRevisionId=$loaderRevision" `
         "-p:JavaInteropSourceRoot=$JavaInteropSourceRoot" `
         -p:MLOutDir="$outputDirectory" `
         "-p:DebugType=$debugType" `

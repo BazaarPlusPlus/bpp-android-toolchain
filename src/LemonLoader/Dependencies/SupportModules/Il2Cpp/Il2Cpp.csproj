@@ -37,9 +37,9 @@
         <PackageReference Include="Il2CppInterop.Common" Version="$(Il2CppInteropVersion)" ExcludeAssets="Runtime" Condition="'$(Il2CppInteropSourceRoot)' == ''" />
         <PackageReference Include="Il2CppInterop.Runtime" Version="$(Il2CppInteropVersion)" ExcludeAssets="Runtime" Condition="'$(Il2CppInteropSourceRoot)' == ''" />
         <PackageReference Include="Il2CppInterop.HarmonySupport" Version="$(Il2CppInteropVersion)" ExcludeAssets="Runtime" Condition="'$(Il2CppInteropSourceRoot)' == ''" />
-        <ProjectReference Include="$(Il2CppInteropSourceRoot)\Il2CppInterop.Common\Il2CppInterop.Common.csproj" Private="false" Condition="'$(Il2CppInteropSourceRoot)' != ''" />
-        <ProjectReference Include="$(Il2CppInteropSourceRoot)\Il2CppInterop.Runtime\Il2CppInterop.Runtime.csproj" Private="false" Condition="'$(Il2CppInteropSourceRoot)' != ''" />
-        <ProjectReference Include="$(Il2CppInteropSourceRoot)\Il2CppInterop.HarmonySupport\Il2CppInterop.HarmonySupport.csproj" Private="false" Condition="'$(Il2CppInteropSourceRoot)' != ''" />
+        <ProjectReference Include="$(Il2CppInteropSourceRoot)\Il2CppInterop.Common\Il2CppInterop.Common.csproj" Private="false" AdditionalProperties="SourceRevisionId=$(Il2CppInteropSourceRevision)" Condition="'$(Il2CppInteropSourceRoot)' != ''" />
+        <ProjectReference Include="$(Il2CppInteropSourceRoot)\Il2CppInterop.Runtime\Il2CppInterop.Runtime.csproj" Private="false" AdditionalProperties="SourceRevisionId=$(Il2CppInteropSourceRevision)" Condition="'$(Il2CppInteropSourceRoot)' != ''" />
+        <ProjectReference Include="$(Il2CppInteropSourceRoot)\Il2CppInterop.HarmonySupport\Il2CppInterop.HarmonySupport.csproj" Private="false" AdditionalProperties="SourceRevisionId=$(Il2CppInteropSourceRevision)" Condition="'$(Il2CppInteropSourceRoot)' != ''" />
         <PackageReference Include="Mono.Cecil" Version="$(MonoCecilVersion)" ExcludeAssets="Runtime" />
         <PackageReference Include="MonoMod.RuntimeDetour" Version="$(MonoModVersion)" ExcludeAssets="Runtime" />
         <PackageReference Include="MonoMod.Utils" Version="$(MonoModVersion)" ExcludeAssets="Runtime" />

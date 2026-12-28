@@ -168,9 +168,9 @@ the adapter falls back to the application's internal files directory.
 | RID, ABI, API, and constants | `Directory.Build.Android.props` |
 | Native bootstrap and CoreCLR startup | `MelonLoader.Bootstrap/Platforms/Android/Native` |
 | Managed Android environment | `MelonLoader/JNI`, `MelonLoader/Utils` |
-| Il2Cpp Android ABI and injection compatibility | Maintained Il2CppInterop fork selected by product pin (matching sibling or revision cache) |
-| MonoMod CoreCLR compatibility | Maintained MonoMod fork and its MonoMod.Common submodule |
-| HarmonyX .NET 9+ emit compatibility | Maintained HarmonyX fork selected by product pin (matching sibling or revision cache) |
+| Il2Cpp Android ABI and injection compatibility | Maintained Il2CppInterop source, vendored and pinned by the component lockfile |
+| MonoMod CoreCLR compatibility | Maintained MonoMod source and its nested MonoMod.Common component |
+| HarmonyX .NET 9+ emit compatibility | Maintained HarmonyX source, vendored and pinned by the component lockfile |
 | Unity lifecycle adaptation | `Dependencies/SupportModules/Il2Cpp` |
 | Build orchestration | `scripts/build` |
 | APK contract | `docs/android/ARTIFACTS.md` |

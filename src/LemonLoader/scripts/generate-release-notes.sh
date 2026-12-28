@@ -35,12 +35,12 @@ fi
 generated=$(git-cliff --config cliff.toml --ignore-tags '.*' --tag "$tag" "$range")
 [[ -n "${generated//[[:space:]]/}" ]] || { echo "Generated notes are empty." >&2; exit 1; }
 # Read optional additions from the target commit, never from an uncommitted file.
-notes="docs/releases/$tag.md"
+notes="./docs/releases/$tag.md"
 if git cat-file -e "$target:$notes" 2>/dev/null; then
   git show "$target:$notes"
   printf '\n\n'
 fi
 printf '%s\n' "$generated"
 if [[ "$previous" != root ]]; then
-  printf '\n**Full changelog:** https://github.com/LemonLoaderX/LemonLoader/compare/%s...%s\n' "$previous" "$target"
+  printf '\n**Full changelog:** https://github.com/BazaarPlusPlus/bpp-android-toolchain/compare/%s...%s\n' "$previous" "$target"
 fi

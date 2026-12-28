@@ -1,9 +1,8 @@
 # Java.Interop source build
 
-Loader pins dotnet/android's Java.Interop subtree in eng/AndroidDependencies.props.
-Setup uses the ordinary independent source resolver and sparse checkout. Build
-never fetches or changes an existing source revision. Pass JavaInteropSourceRoot
-to product build scripts for an explicit checkout.
+The monorepo vendors dotnet/android's `external/Java.Interop` in `src/Java.Interop`.
+The build checks its Git tree against `eng/components.lock.json` and never changes
+it. Pass JavaInteropSourceRoot to product build scripts for an explicit directory.
 
 This project compiles upstream managed files and runs its JNI environment
 generator. It targets net10.0, uses direct function-table calls, and produces no

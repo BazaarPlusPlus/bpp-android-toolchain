@@ -24,8 +24,8 @@ Scripts and ZIP editors can install the same Loader through the documented
 - [Documentation by task](docs/README.md)
 - [Contribute](CONTRIBUTING.md), [report vulnerabilities](SECURITY.md)
 
-Loader and Patcher own independent source pins and workflows. Matching sibling
-forks are optional; otherwise setup uses private revision caches. Normal product
+Loader builds from the dependency sources vendored beside it in this monorepo,
+pinned by `eng/components.lock.json` at the repository root. Normal product
 builds consume validated runtime packs. Compiling dotnet/runtime is a separate
 maintainer workflow, not an implicit step of every Loader build.
 

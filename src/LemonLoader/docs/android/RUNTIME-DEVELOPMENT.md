@@ -9,8 +9,10 @@ Build/packaging, Bionic startup and crypto investigation findings are in
 ## Source selection
 
 `eng/runtime-profiles.json` owns the runtime repository URL, version and exact
-revision. Android and Bionic share one reviewed source revision. The maintained
-fork is `LemonLoaderX/runtime`; common fixes belong on its main branch. CoreCLR 10
+revision. Android and Bionic share one reviewed source revision. The source is
+archived in `BazaarPlusPlus/dotnet-runtime-android` as a single new root commit,
+recorded as `archiveRevision`. Setup checks out that commit; checkouts of either
+revision are accepted, and both build and stamp as `revision`. CoreCLR 10
 recovery is retired; product setup resolves only the maintained profiles.
 
 ```powershell
@@ -19,13 +21,13 @@ pwsh -NoProfile -File scripts/build-runtime.ps1 -Plan
 pwsh -NoProfile -File scripts/build-runtime.ps1 -RuntimeProfile all
 ```
 
-Setup selects `../dotnet-runtime` only when HEAD matches the selected pin;
-otherwise it creates `.dependencies/dotnet-runtime/<revision>`. Existing sources
+Setup selects `../dotnet-runtime` only when HEAD matches either revision;
+otherwise it creates `.dependencies/dotnet-runtime/<archiveRevision>`. Existing sources
 are checked without fetching, switching branches or changing local work. A new
-cache is detached at the exact fork revision. Runtime setup checks tracked changes,
+cache is detached at the archive commit. Runtime setup checks tracked changes,
 as the builder does; untracked artifacts links, lock files and local inputs are
-preserved. Other dependency setup retains its stricter untracked-file check.
-Missing unpublished fork revisions
+preserved. Vendored dependencies use a stricter untracked-file check.
+Missing unpublished revisions
 must be made available by the maintainer; setup never substitutes upstream/main.
 For an external checkout, pass `-SourceRoot <checkout>` to setup and build.
 
@@ -164,8 +166,11 @@ its version banner must not capture a private installation or prefix-map argumen
 The native inspection gate rejects build paths in every final shared library,
 including the separately built OpenSSL inputs.
 
+The source archive has no workflows, so this needs a repository that carries
+`embedded-runtime.yml`:
+
 ```powershell
-gh workflow run embedded-runtime.yml --repo LemonLoaderX/runtime `
+gh workflow run embedded-runtime.yml --repo <runtime-build-repository> `
     -f tooling_revision=<full-reviewed-loader-commit> -F publish=false
 ```
 
@@ -213,7 +218,7 @@ state upstream preview limitations in compatibility text when applicable.
 Correct prose without rebuilding:
 
 ```powershell
-gh release edit "<tag>" --repo LemonLoaderX/runtime `
+gh release edit "<tag>" --repo BazaarPlusPlus/dotnet-runtime-android `
     --title "<title>" --notes-file "<notes.md>"
 ```
 

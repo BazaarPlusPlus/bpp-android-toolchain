@@ -2,7 +2,8 @@
 
 LemonLoader is an Android adapter over the desktop MelonLoader baseline. It owns
 the injected host, Mod/JNI interfaces, payload/runtime contracts and runtime-pack
-tooling. It builds independently of a parent container or Patcher checkout.
+tooling. It is a directory of the bpp-android-toolchain monorepo and builds against
+the sources vendored beside it in `src/`, without a Patcher checkout.
 
 ## Read by task
 
@@ -19,20 +20,21 @@ its maintained command. Read nested instructions for files you touch, not every 
 | MelonLoader.Bootstrap/Platforms/Android/Native/ | Native Android loading, extraction and hosting |
 | Dependencies/SupportModules/, UnityUtilities/ | Unity/IL2CPP integration; preserve upstream boundaries |
 | Dependencies/JavaInterop/ | Source-built upstream Java.Interop integration |
-| eng/, global.json | Product dependency/toolchain pins and runtime profile selection |
+| eng/, global.json | Toolchain pins and runtime profile selection |
+| ../../eng/components.lock.json | Commits and tree hashes of the vendored sources |
 | scripts/, tests/ | Reusable operations and focused regressions |
 | docs/, .agents/notes/ | Stable guides and decision rationale |
-| Output/, .dependencies/ | Ignored generated output and exact source caches |
+| Output/, .dependencies/ | Ignored generated output and the runtime source cache |
 
 ## Commands and verification
 
-Run from this repository root. Select only rows relevant to the change; SDK/NDK
+Run from this directory. Select only rows relevant to the change; SDK/NDK
 and runtime-pack prerequisites are in [Building](docs/android/BUILDING.md).
 
 | Task | Entry |
 | --- | --- |
-| Prepare missing source inputs | `pwsh -NoProfile -File scripts/setup-android-dependencies.ps1` |
-| Prepare only Java.Interop for JNI host tests | Add `-JavaInteropOnly` to that setup command |
+| Verify vendored sources against the lockfile | `pwsh -NoProfile -File scripts/setup-android-dependencies.ps1` |
+| Download the pinned runtime pack | `pwsh -NoProfile -File scripts/setup-runtime.ps1 -Pack` |
 | Source selection or setup change | `pwsh -NoProfile -File scripts/test/test-source-dependencies.ps1` |
 | Script/helper change | `pwsh -NoProfile -File scripts/test/test-scripts.ps1` |
 | Managed Android behavior | `dotnet run --project tests/Android/Managed/AndroidManaged.Tests.csproj` |

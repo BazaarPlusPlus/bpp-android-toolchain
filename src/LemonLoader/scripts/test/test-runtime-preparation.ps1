@@ -14,7 +14,8 @@ try {
         Write-Fixture (Join-Path $product $path) ([IO.File]::ReadAllText((Join-Path $repositoryRoot $path)))
     }
     $profile = Get-RuntimeProfile -Name bionic
-    $sourceRevision = $profile.revision
+    # Sources come from the archive repository, whose commit differs from the pinned revision.
+    $sourceRevision = $profile.archiveRevision
     function git {
         if ($args[-2] -cne 'rev-parse' -or $args[-1] -cne 'HEAD') { throw 'Unexpected source lookup.' }
         $global:LASTEXITCODE = 0
@@ -40,6 +41,8 @@ try {
         RuntimeSourceRoot=$source; OpenSslRoot=$openssl; OpenSslLicense=(Join-Path $openssl 'LICENSE.txt'); Destination=$destination }
     & $entry @arguments | Out-Null
     if (!(Test-Path -LiteralPath (Join-Path $destination 'pack-files.json'))) { throw 'Prepared pack was not published.' }
+    $identity = Get-Content -LiteralPath (Join-Path $destination 'runtime-provenance.json') -Raw | ConvertFrom-Json
+    if ($identity.sourceRevision -cne $profile.revision) { throw 'Archive source was not normalized to the pinned revision.' }
     $originalEngine = (Get-FileHash (Join-Path $destination 'native/libcoreclr.so')).Hash
     foreach ($failure in @('existing-destination','missing-license','unsafe-zip')) {
         if ($failure -eq 'missing-license') {

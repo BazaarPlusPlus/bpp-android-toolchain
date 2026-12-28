@@ -1,13 +1,12 @@
 # Managed JNI regression
 
-Prepare the pinned source with scripts/setup-android-dependencies.ps1.
 JniHost uses a real host JVM with CheckJNI and borrows the VM:
 
 ```powershell
 dotnet run --project tests/Android/JniHost/JniHost.csproj -c Release -- java-interop '<JDK>/bin/server/jvm.dll'
 ```
 
-Pass -p:JavaInteropSourceRoot=<dotnet/android> before -- for an explicit checkout.
+Pass -p:JavaInteropSourceRoot=<dotnet/android>/external/Java.Interop before -- for an explicit checkout.
 Each invocation uses a separate process; JVM unloading/recreation within a live
 CLR is not supported. Assertions exercise the production peer registry/finalizer,
 typed delegate binding, UTF16/NUL, string/primitive/object-array marshaling,

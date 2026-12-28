@@ -1,6 +1,6 @@
 # Script catalog
 
-Run from the Loader root with PowerShell 7; Bash backends use WSL on Windows.
+Run from the Loader directory with PowerShell 7; Bash backends use WSL on Windows.
 Caller-relative input paths resolve from the working directory. Procedures belong
 to [Building](../docs/android/BUILDING.md), [Runtime development](../docs/android/RUNTIME-DEVELOPMENT.md),
 [Interop](../docs/android/INTEROP.md), [Testing](../docs/android/TESTING.md) and
@@ -10,10 +10,10 @@ to [Building](../docs/android/BUILDING.md), [Runtime development](../docs/androi
 
 | Entry | Purpose |
 | --- | --- |
-| setup-android-dependencies.ps1 | Prepare exact source pins; JavaInteropOnly limits setup to Java.Interop |
+| setup-android-dependencies.ps1 | Verify vendored sources against the component lockfile; JavaInteropOnly limits it to Java.Interop |
 | build.ps1 | Build Android, Bionic or both; explicit development/source/pack inputs |
 | verify.ps1 | Script/source/Interop checks, optional desktop/selected Android build and repack |
-| setup-runtime.ps1 | Prepare exact runtime source without switching existing checkouts |
+| setup-runtime.ps1 | Prepare exact runtime source without switching existing checkouts; Pack downloads the pinned runtime pack instead |
 | build-runtime.ps1 | Explicit serialized runtime source build or read-only Plan |
 | build/prepare-android-coreclr-toolchain.ps1 | Prepare hash-verified isolated WSL SDK/JDK tools |
 | build/prepare-runtime-pack.ps1 | Normalize verified nupkg and selected crypto inputs |
@@ -64,7 +64,7 @@ uninstalling, app-data clearing or signing changes.
 | Entry | Boundary |
 | --- | --- |
 | test/test-scripts.ps1 | PowerShell/Bash syntax and cleanup/profile/publication/orchestration helpers |
-| test/test-source-dependencies.ps1 | Independent pins, sibling/cache selection and setup preservation |
+| test/test-source-dependencies.ps1 | Lockfile tree checks, runtime source selection and setup preservation |
 | test/test-runtime-source-build.ps1 | WSL launcher, output/source protection and failures using fixtures |
 | test/test-runtime-profiles.ps1 | Pack/embedded-byte contracts; optional actual-pack reproducibility |
 | test/test-runtime-preparation.ps1 | Synthetic nupkg import, failure cleanup and existing-pack preservation |

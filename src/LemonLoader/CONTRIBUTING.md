@@ -17,17 +17,17 @@ technical contract and [AGENTS.md](AGENTS.md) is the concise agent entry point.
 | scripts/ | Reusable preparation, build, validation, device and cleanup operations |
 | tests/ | Regressions grouped by the behavior they exercise |
 | docs/, .agents/notes/ | Stable task guides and design rationale |
-| Output/, .dependencies/ | Generated evidence/artifacts and pinned source caches; not source documentation |
+| Output/, .dependencies/ | Generated evidence/artifacts and the runtime source cache; not source documentation |
 
 Keep related implementation and tests near their current owner. Add a directory
 for a real responsibility, not a speculative layer or one forwarding helper.
 Upstream/vendored organization is preserved; do not move it merely to match this
 table. New project boundaries need independently useful responsibilities.
 
-Dependency fixes belong in the source fork. PATCHES.md records upstream base,
-root cause, validation and removal condition; the consuming product updates its
-pin separately. Never switch a shared checkout or repair compatibility by rewriting
-compiled dependencies. A source sync does not automatically upgrade consumers.
+Dependency fixes belong in the vendored source directory. Its PATCHES.md records
+upstream base, root cause, validation and removal condition; update the component's
+tree hash in `eng/components.lock.json` at the monorepo root in the same change.
+Never repair compatibility by rewriting compiled dependencies.
 
 ## Design and code style
 

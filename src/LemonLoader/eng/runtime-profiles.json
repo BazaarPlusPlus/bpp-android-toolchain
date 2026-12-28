@@ -1,6 +1,7 @@
 {
   "formatVersion": 1,
-  "repositoryUrl": "https://github.com/LemonLoaderX/runtime.git",
+  "repositoryUrl": "https://github.com/BazaarPlusPlus/dotnet-runtime-android.git",
+  "archiveRevision": "92aa0ef4717d88b81ace810e29dbf4992e5fb81f",
   "defaultProfile": "android",
   "profiles": {
     "android": {
@@ -9,7 +10,9 @@
       "revision": "def004750b532f2e81d8b6ff91d19b4d5a3c1b79",
       "tfm": "net11.0",
       "minimumApi": 26,
-      "cryptoBackend": "android-jni"
+      "cryptoBackend": "android-jni",
+      "packUrl": "https://github.com/BazaarPlusPlus/dotnet-runtime-android/releases/download/coreclr-11.0.0-def004750b53/dotnet-runtime-11.0.0-android-arm64.zip",
+      "packSha256": "2be33982968584090242063ec0251aaf504b8f916ce3478127ce42e41b399ec4"
     },
     "bionic": {
       "rid": "linux-bionic-arm64",

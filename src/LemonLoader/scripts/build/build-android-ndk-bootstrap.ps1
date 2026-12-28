@@ -11,8 +11,6 @@ param(
 
     [string]$DobbySourceRoot,
 
-    [string]$DobbyRevision,
-
     [string]$ExpectedNdkRevision,
     [ValidateSet('android','bionic')][string]$RuntimeProfile,
     [string]$CoreClrRuntimePackRoot,
@@ -30,9 +28,6 @@ if ($AndroidApiLevel -eq 0) {
     $AndroidApiLevel = [int]$profile.minimumApi
 }
 if ($AndroidApiLevel -lt $profile.minimumApi) { throw 'Android API is below the product minimum.' }
-if ([string]::IsNullOrWhiteSpace($DobbyRevision)) {
-    $DobbyRevision = [string]$dependencies.AndroidDobbyRevision
-}
 if ([string]::IsNullOrWhiteSpace($ExpectedNdkRevision)) {
     $ExpectedNdkRevision = [string]$dependencies.AndroidNdkRevision
 }
@@ -63,16 +58,14 @@ if ([string]::IsNullOrWhiteSpace($AndroidSdkRoot)) {
     $AndroidSdkRoot = Split-Path -Parent $ndkParent
 }
 $sdkRoot = [System.IO.Path]::GetFullPath($AndroidSdkRoot)
-$cmakeInstall = Get-ChildItem -LiteralPath (Join-Path $sdkRoot "cmake") `
-    -Directory -ErrorAction SilentlyContinue |
-    Sort-Object { [version]$_.Name } -Descending |
-    Select-Object -First 1
-if (-not $cmakeInstall) {
-    throw "Install an Android SDK CMake package under '$sdkRoot\cmake'."
+# Select the pinned package: an SDK can hold several CMake versions.
+$cmakeRoot = Join-Path $sdkRoot "cmake/$($dependencies.AndroidCMakeRevision)"
+if (-not (Test-Path -LiteralPath $cmakeRoot -PathType Container)) {
+    throw "Install the Android SDK package 'cmake;$($dependencies.AndroidCMakeRevision)' under '$sdkRoot'."
 }
-$cmake = Join-Path $cmakeInstall.FullName (
+$cmake = Join-Path $cmakeRoot (
     "bin/{0}" -f (Get-HostExecutableName "cmake"))
-$ninja = Join-Path $cmakeInstall.FullName (
+$ninja = Join-Path $cmakeRoot (
     "bin/{0}" -f (Get-HostExecutableName "ninja"))
 foreach ($tool in @($cmake, $ninja)) {
     if (-not (Test-Path -LiteralPath $tool -PathType Leaf)) {
@@ -80,24 +73,11 @@ foreach ($tool in @($cmake, $ninja)) {
     }
 }
 
-if ([string]::IsNullOrWhiteSpace($DobbySourceRoot)) {
-    $DobbySourceRoot = Get-AndroidDependencySourceRoot `
-        -RepositoryRoot $repositoryRoot -Name Dobby
-}
-$dobbyRoot = [System.IO.Path]::GetFullPath($DobbySourceRoot)
-if (-not (Test-Path -LiteralPath (Join-Path $dobbyRoot ".git"))) {
-    throw "The complete Dobby source repository was not found at '$dobbyRoot'."
-}
+$dobby = Assert-AndroidDependencySource -Name Dobby -RepositoryRoot $repositoryRoot `
+    -SourceRoot $DobbySourceRoot -AllowDirty:$AllowDirtyDependencies
+$dobbyRoot = $dobby.Path
 if (-not (Test-Path -LiteralPath (Join-Path $dobbyRoot "CMakeLists.txt") -PathType Leaf)) {
     throw "Dobby source at '$dobbyRoot' does not contain CMakeLists.txt."
-}
-$dobbyHead = (& git -C $dobbyRoot rev-parse HEAD).Trim()
-if ($LASTEXITCODE -ne 0 -or (!$AllowDirtyDependencies -and $dobbyHead -ne $DobbyRevision)) {
-    throw "Dobby source HEAD '$dobbyHead' does not match '$DobbyRevision'."
-}
-$dobbyChanges = @(& git -C $dobbyRoot status --porcelain --untracked-files=no)
-if ($LASTEXITCODE -ne 0 -or (!$AllowDirtyDependencies -and $dobbyChanges.Count -ne 0)) {
-    throw "The Dobby source repository must be clean before building."
 }
 $sourceRoot = [System.IO.Path]::GetFullPath(
     (Join-Path $repositoryRoot "MelonLoader.Bootstrap\Platforms\Android\Native"))
@@ -154,12 +134,13 @@ New-Item -ItemType Directory -Force -Path $buildRoot, $outputRoot | Out-Null
     -B $buildRoot `
     -G Ninja `
     "-DCMAKE_MAKE_PROGRAM=$ninja" `
-    "-DCMAKE_TOOLCHAIN_FILE=$ndkRoot\build\cmake\android.toolchain.cmake" `
+    "-DCMAKE_TOOLCHAIN_FILE=$ndkRoot/build/cmake/android.toolchain.cmake" `
     "-DANDROID_NDK=$ndkRoot" `
     -DANDROID_ABI=arm64-v8a `
     "-DANDROID_PLATFORM=android-$AndroidApiLevel" `
     -DANDROID_STL=c++_static `
     "-DLEMON_DOBBY_SOURCE_DIR=$dobbyRoot" `
+    "-DLEMON_DOBBY_REVISION=$($dobby.Revision)" `
     "-DLEMON_CRYPTO_DEX=$cryptoDex" `
     "-DCMAKE_BUILD_TYPE=$Configuration"
 if ($LASTEXITCODE -ne 0) {

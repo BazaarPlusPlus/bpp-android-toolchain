@@ -43,7 +43,7 @@ runtime wrappers.
     -UnityAssembliesPath "<matching-unity-managed-libraries>"
 ```
 
-The Loader selects its own pinned source fork through sibling/cache resolution.
+The Loader uses the Il2CppInterop source vendored in this monorepo.
 An explicit external checkout can provide its CLI project:
 
 ```powershell

@@ -4,8 +4,9 @@ $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $fixture = Join-Path $repositoryRoot ('Output/Tests/Verification Entry/' + [Guid]::NewGuid().ToString('N'))
 . (Join-Path $PSScriptRoot '../common/TestFixtures.ps1')
 try {
-    $product = Join-Path $fixture 'Loader'
-    $source = Join-Path $fixture 'Il2CppInterop'
+    $monorepo = Join-Path $fixture 'monorepo'
+    $product = Join-Path $monorepo 'src/LemonLoader'
+    $source = Join-Path $monorepo 'src/Il2CppInterop'
     function Write-Fixture([string]$Path, [string]$Content) {
         [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($Path))
         [IO.File]::WriteAllText($Path, $Content)
@@ -26,14 +27,10 @@ try {
         }
         throw 'Expected verification rejection.'
     }
+    [void][IO.Directory]::CreateDirectory($monorepo)
+    Invoke-FixtureGit $monorepo @('init', '--quiet')
     Write-Fixture (Join-Path $source 'input.txt') 'first'
-    Invoke-FixtureGit $source @('init', '--quiet')
-    $first = Commit-Fixture $source
-    Write-Fixture (Join-Path $source 'input.txt') 'second'
-    $second = Commit-Fixture $source
-    Invoke-FixtureGit $source @('checkout', '--quiet', '--detach', $first)
     Write-Fixture (Join-Path $product '.gitignore') "Output/`n"
-    Invoke-FixtureGit $product @('init', '--quiet')
     foreach ($directory in @('scripts/common', 'scripts/test', 'scripts/build', 'eng')) {
         [void][IO.Directory]::CreateDirectory((Join-Path $product $directory))
     }
@@ -42,9 +39,6 @@ try {
         Copy-Item -LiteralPath (Join-Path $repositoryRoot "scripts/common/$helper") -Destination (Join-Path $product 'scripts/common')
     }
     Copy-Item -LiteralPath (Join-Path $repositoryRoot 'eng/runtime-profiles.json') -Destination (Join-Path $product 'eng')
-    [xml]$manifest = Get-Content -LiteralPath (Join-Path $repositoryRoot 'eng/AndroidDependencies.props') -Raw
-    $manifest.Project.PropertyGroup.AndroidIl2CppInteropRevision = $first
-    $manifest.Save((Join-Path $product 'eng/AndroidDependencies.props'))
     foreach ($name in @('test-scripts.ps1', 'test-source-dependencies.ps1')) {
         Write-Fixture (Join-Path $product "scripts/test/$name") @'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
@@ -85,7 +79,12 @@ if (Test-Path (Join-Path $root 'Output/change-repack')) {
 }
 [IO.File]::AppendAllText((Join-Path $root 'Output/calls.txt'), "repack`n")
 '@
-    $null = Commit-Fixture $product
+    $null = Commit-Fixture $monorepo
+    $tree = (& git -C $monorepo rev-parse 'HEAD:src/Il2CppInterop').Trim()
+    $lock = @{ formatVersion = 1; components = @(@{ name = 'Il2CppInterop'; path = 'src/Il2CppInterop';
+        commit = 'a' * 40; originalTree = $tree; importedTree = $tree }) }
+    Write-Fixture (Join-Path $monorepo 'eng/components.lock.json') ($lock | ConvertTo-Json -Depth 5)
+    $null = Commit-Fixture $monorepo
     $dotnetLog = [Collections.Generic.List[string]]::new()
     $dotnetExit = 0
     function dotnet {
@@ -116,15 +115,19 @@ if (Test-Path (Join-Path $root 'Output/change-repack')) {
     if ($dotnetLog.Count -ne 2 -or [IO.File]::ReadAllText((Join-Path $product 'Output/build-args.json')) -cne $before) {
         throw 'Skipped build boundaries still ran.'
     }
-    Invoke-FixtureGit $source @('checkout', '--quiet', '--detach', $second)
+    Write-Fixture (Join-Path $source 'input.txt') 'second'
+    $null = Commit-Fixture $monorepo
     Reject { & $entry -Il2CppInteropSourceRoot $source -HostTests -Development -SkipAndroid -SkipDesktop } 'requires -JvmLibrary'
     $dotnetLog.Clear()
     & $entry -Il2CppInteropSourceRoot $source -HostTests -JvmLibrary (Join-Path $source 'input.txt') -AndroidSdkRoot 'fixture SDK' `
         -JavaHome 'fixture JDK' -Development -SkipAndroid -SkipDesktop
     if ($dotnetLog.Count -ne 5 -or !$dotnetLog[4].Contains('java-interop')) { throw 'Host suites were not selected.' }
-    Reject { & $entry -Il2CppInteropSourceRoot $source -SkipAndroid -SkipDesktop } 'does not match pinned'
+    Reject { & $entry -Il2CppInteropSourceRoot $source -SkipAndroid -SkipDesktop } 'does not match pinned tree'
     Write-Fixture (Join-Path $source 'input.txt') 'local tracked edit'
     & $entry -Il2CppInteropSourceRoot $source -Development -SkipAndroid -SkipDesktop
+    # Whitespace errors elsewhere in the monorepo belong to their own components.
+    Write-Fixture (Join-Path $monorepo 'src/Il2CppInterop/input.txt') "trailing space `n"
+    & $entry -Development -SkipAndroid -SkipDesktop
     $dotnetExit = 7
     Reject { & $entry -Il2CppInteropSourceRoot $source -Development -SkipAndroid -SkipDesktop } 'exit code 7'
     $dotnetExit = 0

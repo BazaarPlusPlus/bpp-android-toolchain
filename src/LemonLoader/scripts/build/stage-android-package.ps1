@@ -28,7 +28,6 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "..\common\AndroidToolchain.ps1")
 $repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
 . (Join-Path $PSScriptRoot "..\common\AndroidDependencies.ps1")
-$dependencies = Get-AndroidDependencies -RepositoryRoot $repositoryRoot
 . (Join-Path $PSScriptRoot '../common/RuntimeProfiles.ps1')
 $profile = Get-RuntimeProfile -Name $RuntimeProfile
 $assetLayoutVersion = 9
@@ -44,18 +43,11 @@ if ($DotnetRuntimeVersion -cne $profile.version -or $ManagedRuntimeRevision -cne
     throw 'Runtime version/revision conflicts with the selected profile.'
 }
 $dependencySourceRoots = [ordered]@{
-    Dobby = if ([string]::IsNullOrWhiteSpace($DobbySourceRoot)) {
-        Get-AndroidDependencySourceRoot -RepositoryRoot $repositoryRoot -Name Dobby
-    } else { $DobbySourceRoot }
-    Il2CppInterop = if ([string]::IsNullOrWhiteSpace($Il2CppInteropSourceRoot)) {
-        Get-AndroidDependencySourceRoot -RepositoryRoot $repositoryRoot -Name Il2CppInterop
-    } else { $Il2CppInteropSourceRoot }
-    HarmonyX = if ([string]::IsNullOrWhiteSpace($HarmonyXSourceRoot)) {
-        Get-AndroidDependencySourceRoot -RepositoryRoot $repositoryRoot -Name HarmonyX
-    } else { $HarmonyXSourceRoot }
-    MonoMod = if ([string]::IsNullOrWhiteSpace($MonoModSourceRoot)) {
-        Get-AndroidDependencySourceRoot -RepositoryRoot $repositoryRoot -Name MonoMod
-    } else { $MonoModSourceRoot }
+    Dobby = Get-AndroidDependencySourceRoot -RepositoryRoot $repositoryRoot -Name Dobby -SourceRoot $DobbySourceRoot
+    Il2CppInterop = Get-AndroidDependencySourceRoot -RepositoryRoot $repositoryRoot -Name Il2CppInterop -SourceRoot $Il2CppInteropSourceRoot
+    HarmonyX = Get-AndroidDependencySourceRoot -RepositoryRoot $repositoryRoot -Name HarmonyX -SourceRoot $HarmonyXSourceRoot
+    MonoMod = Get-AndroidDependencySourceRoot -RepositoryRoot $repositoryRoot -Name MonoMod -SourceRoot $MonoModSourceRoot
+    'Java.Interop' = Get-AndroidDependencySourceRoot -RepositoryRoot $repositoryRoot -Name Java.Interop -SourceRoot $JavaInteropSourceRoot
 }
 
 if ([string]::IsNullOrWhiteSpace($AndroidNdkRoot)) {
@@ -162,9 +154,7 @@ foreach ($legalFile in @("LICENSE.md", "NOTICE.txt")) {
         -Destination (Join-Path $packageRoot $legalFile)
 }
 $dependencyLicenses = [ordered]@{
-    "Java.Interop/LICENSE" = Join-Path $(if ($JavaInteropSourceRoot) { $JavaInteropSourceRoot } else {
-        Get-PinnedSourceRoot -Name DotnetAndroid -Revision $dependencies.JavaInteropRevision -RepositoryRoot $repositoryRoot
-    }) 'external/Java.Interop/LICENSE'
+    "Java.Interop/LICENSE" = Join-Path $dependencySourceRoots.'Java.Interop' "LICENSE"
     "Dobby/LICENSE" = Join-Path $dependencySourceRoots.Dobby "LICENSE"
     "Il2CppInterop/LICENSE" = Join-Path $dependencySourceRoots.Il2CppInterop "LICENSE"
     "HarmonyX/LICENSE" = Join-Path $dependencySourceRoots.HarmonyX "LICENSE"
@@ -423,11 +413,9 @@ $manifest = [ordered]@{
 }
 if ($DevelopmentBuild) {
     $sourceStates = foreach ($source in $dependencySourceRoots.GetEnumerator()) {
-        $head = & git -C $source.Value rev-parse HEAD
-        if ($LASTEXITCODE -ne 0) { throw "Cannot record source revision for $($source.Key)." }
-        $changes = @(& git -C $source.Value status --porcelain)
-        if ($LASTEXITCODE -ne 0) { throw "Cannot record source state for $($source.Key)." }
-        @{ name=$source.Key; revision=$head; changes=$changes }
+        $state = Assert-AndroidDependencySource -Name $source.Key -RepositoryRoot $repositoryRoot `
+            -SourceRoot $source.Value -AllowDirty
+        @{ name=$state.Name; revision=$state.Revision; tree=$state.Tree; changes=$state.Changes }
     }
     $sourceStates | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path (Split-Path $packageRoot) 'development-sources.json')
 }
