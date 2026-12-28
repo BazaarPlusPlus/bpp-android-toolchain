@@ -16,17 +16,10 @@ $ErrorActionPreference = "Stop"
 $repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
 $releaseRoot = Join-Path $repositoryRoot "Output\Releases"
 $publishTempRoot = Join-Path $repositoryRoot "Output\PublishTemp"
-$buildPropertiesPath = Join-Path $repositoryRoot "Directory.Build.props"
 [void][IO.Directory]::CreateDirectory($releaseRoot)
-[xml]$buildProperties = Get-Content -LiteralPath $buildPropertiesPath -Raw
-$expectedIl2CppInteropRevision = [string](
-    $buildProperties.Project.PropertyGroup.BundledIl2CppInteropRevision)
-if ($expectedIl2CppInteropRevision -notmatch '^[0-9a-f]{40}$') {
-    throw "Directory.Build.props does not define a valid bundled Il2CppInterop revision."
-}
 . (Join-Path $PSScriptRoot 'common/Dependencies.ps1')
-$Il2CppInteropSourceRoot = Get-InteropSourceRoot -RepositoryRoot $repositoryRoot -SourceRoot $Il2CppInteropSourceRoot
-$Il2CppInteropSourceRoot = [System.IO.Path]::GetFullPath($Il2CppInteropSourceRoot)
+$dependency = Get-InteropDependency -RepositoryRoot $repositoryRoot -SourceRoot $Il2CppInteropSourceRoot
+$Il2CppInteropSourceRoot = $dependency.SourceRoot
 $interopProject = Join-Path $Il2CppInteropSourceRoot "Il2CppInterop.CLI\Il2CppInterop.CLI.csproj"
 $interopLicense = Join-Path $Il2CppInteropSourceRoot "LICENSE"
 $projects = @(
@@ -66,7 +59,7 @@ function Assert-NoRunningPublishedProcess {
     }
 }
 
-$patcherChanges = @(& git -C $repositoryRoot status --short)
+$patcherChanges = @(& git -C $repositoryRoot status --short -- . ../../eng/components.lock.json)
 if ($LASTEXITCODE -ne 0) {
     throw "Could not inspect the Patcher source state."
 }
@@ -83,30 +76,6 @@ if (-not (Test-Path -LiteralPath $interopProject -PathType Leaf)) {
 if (-not (Test-Path -LiteralPath $interopLicense -PathType Leaf)) {
     throw "Il2CppInterop license was not found at '$interopLicense'."
 }
-$revisionOutput = @(& git -C $Il2CppInteropSourceRoot rev-parse HEAD)
-if ($LASTEXITCODE -ne 0 -or $revisionOutput.Count -ne 1) {
-    throw "Could not read the Il2CppInterop source revision from '$Il2CppInteropSourceRoot'."
-}
-$actualIl2CppInteropRevision = $revisionOutput[0].Trim()
-if ($actualIl2CppInteropRevision -ne $expectedIl2CppInteropRevision) {
-    throw "Il2CppInterop source revision '$actualIl2CppInteropRevision' does not match pinned revision '$expectedIl2CppInteropRevision'."
-}
-$interopSourcePaths = @(
-    "Directory.Build.props",
-    "Il2CppInterop.CLI",
-    "Il2CppInterop.Common",
-    "Il2CppInterop.Generator",
-    "Il2CppInterop.StructGenerator"
-)
-$statusArguments = @("-C", $Il2CppInteropSourceRoot, "status", "--short", "--") + $interopSourcePaths
-$interopSourceChanges = @(& git @statusArguments)
-if ($LASTEXITCODE -ne 0) {
-    throw "Could not inspect the Il2CppInterop generator source state."
-}
-if ($interopSourceChanges.Count -ne 0) {
-    throw "The pinned Il2CppInterop generator source is dirty:`n$($interopSourceChanges -join [Environment]::NewLine)"
-}
-
 $toolWorkRoot = Join-Path $publishTempRoot "Il2CppInterop"
 $toolOutput = Join-Path $toolWorkRoot "publish"
 Assert-ChildPath -Path $toolWorkRoot -Parent $publishTempRoot
@@ -120,6 +89,7 @@ try {
         --configuration Release `
         --output $toolOutput `
         --no-self-contained `
+        -p:SourceRevisionId=$($dependency.Revision) `
         -p:GeneratePackageOnBuild=false `
         -p:DebugType=None `
         -p:DebugSymbols=false
@@ -139,7 +109,7 @@ try {
     Copy-Item -LiteralPath $interopLicense -Destination (Join-Path $toolOutput "LICENSE")
     [ordered]@{
         formatVersion = 1
-        revision = $actualIl2CppInteropRevision
+        revision = $dependency.Revision
         upstream = "https://github.com/BepInEx/Il2CppInterop.git"
         upstreamCommit = "81a6f78c8b653e0da4a3420ac4cd00819e8b6292"
     } | ConvertTo-Json | Set-Content `
@@ -176,6 +146,7 @@ try {
                     --runtime $runtimeIdentifier `
                     --output $publishOutput `
                     --no-self-contained `
+                    -p:SourceRevisionId=$($dependency.PatcherRevision) `
                     -p:PublishSingleFile=$($project.SingleFile.ToString().ToLowerInvariant()) `
                     -p:IncludeNativeLibrariesForSelfExtract=false `
                     -p:DebugType=None `

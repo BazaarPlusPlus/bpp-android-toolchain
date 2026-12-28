@@ -66,6 +66,9 @@ try {
     if ($sidecar.Count -ne 4) { throw 'All four archive checksums are required.' }
     foreach ($line in $sidecar) {
         $parts = $line -split '  ',2
+        if ([IO.File]::ReadAllText((Join-Path $output "$($parts[1]).sha256")) -cne "$line`n") {
+            throw 'Per-archive checksum mismatch.'
+        }
         if ($parts.Count -ne 2 -or $parts[0] -cne $first[$parts[1]].ToLowerInvariant()) { throw 'Archive checksum sidecar mismatch.' }
     }
     Write-Host 'PASS Windows/Linux cross-process release reproducibility, long paths, modes, timestamps and checksums.'

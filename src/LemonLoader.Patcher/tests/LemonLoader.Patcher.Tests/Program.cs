@@ -271,7 +271,7 @@ static Task TestInteropGeneratorOverrideAsync()
             BundledInteropGeneratorTool.Revision.All(Uri.IsHexDigit),
             "The bundled generator revision is not a full Git commit ID.");
         AssertEqual(
-            "https://github.com/LemonLoaderX/LemonLoader/releases/latest/download/LemonLoader-runtime-android-arm64.zip",
+            "https://github.com/BazaarPlusPlus/bpp-android-toolchain/releases/latest/download/LemonLoader-runtime-android-arm64.zip",
             ReleaseResolver.LatestUrl);
 
         var input = Path.Combine(root, "input");

@@ -241,7 +241,9 @@ try {
         Sort-Object { [IO.Path]::GetFileName($_) } |
         ForEach-Object {
             $hash = (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant()
-            "$hash  $([IO.Path]::GetFileName($_))"
+            $line = "$hash  $([IO.Path]::GetFileName($_))"
+            [IO.File]::WriteAllText("$_.sha256", $line + "`n", [Text.Encoding]::ASCII)
+            $line
         }
     [IO.File]::WriteAllText(
         $checksumPath,
