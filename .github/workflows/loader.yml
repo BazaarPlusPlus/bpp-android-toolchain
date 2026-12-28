@@ -39,6 +39,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: src/LemonLoader/global.json
+          # The Il2CppInterop runtime tests target net8.0.
+          dotnet-version: 8.0.x
       - uses: android-actions/setup-android@v4
       - name: Read tool pins
         id: tools
@@ -81,6 +83,7 @@ jobs:
         run: |
           dotnet run --project tests/Android/Managed/AndroidManaged.Tests.csproj
           dotnet run --project tests/Android/GameInformation/GameInformation.Tests.csproj -c Release -p:Platform=x64
+          dotnet run --project ../Il2CppInterop/Il2CppInterop.Runtime.Tests/Il2CppInterop.Runtime.Tests.csproj -c Release
       - name: Run real JVM peer and marshaling regressions
         run: dotnet run --project tests/Android/JniHost/JniHost.csproj -c Release -- java-interop "$JAVA_HOME/lib/server/libjvm.so"
 

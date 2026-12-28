@@ -125,6 +125,38 @@ The Mod directory uses `Activity.getExternalFilesDir(null)`, so normal startup
 does not depend on broad storage permissions. If external storage is unavailable,
 the adapter falls back to the application's internal files directory.
 
+### Host-installed runtime directories
+
+A host that installs the payload itself can have the bootstrap use it in place instead
+of extracting it from the APK. It sets these variables before Unity loads `libmain.so`:
+
+| Variable | Meaning |
+| --- | --- |
+| `LEMONLOADER_RUNTIME_DIR` | Absolute path of a directory laid out like `assets/LemonLoader`. Unset or empty selects APK extraction. |
+| `LEMONLOADER_INTEROP_DIR` | Absolute path of the game's Interop assemblies. Defaults to `$LEMONLOADER_RUNTIME_DIR/runtime/interop`. |
+
+`payload.json`, `runtime/loader/net6`, `runtime/loader/Dependencies`, `runtime/dotnet` and
+the Interop directory are required. A missing, empty, relative or mistyped path stops
+Loader startup before anything changes; there is no fallback to the APK.
+
+`MelonLoader/net6`, `Dependencies` and `Il2CppAssemblies` become symbolic links, each
+replaced by a rename. Extracted directories from an earlier version are replaced on the
+first launch. CoreCLR runs from `runtime/dotnet`, which `MELONLOADER_DOTNET_ROOT` names;
+a leftover `MelonLoader/dotnet` directory is deleted.
+
+The host's side of the contract:
+
+- Contents are immutable for a given path. A changed payload goes into a new directory,
+  named for example by its hash. Links and deployment are keyed by the path alone.
+- Both directories stay in place while the game can run. After switching back to APK
+  extraction, start the game once or delete the three links before deleting them:
+  extraction replaces a valid link but not a dangling one.
+- The game's files directory must support symbolic links, and CoreCLR must be able to map
+  native libraries from the runtime directory. Shared external storage provides neither.
+
+`MELONLOADER_APK_UPDATE_TOKEN` stays derived from the game's update time, because the
+managed game-information cache depends on the game, not on Loader.
+
 ## Invariants
 
 - `JNI_OnLoad` must not start the managed runtime. It only registers native methods.

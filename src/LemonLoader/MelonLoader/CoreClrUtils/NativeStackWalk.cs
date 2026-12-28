@@ -16,7 +16,9 @@ using System.Runtime.Versioning;
 using System.Text;
 using MelonLoader.Logging;
 using MelonLoader.Utils;
+#if !ANDROID
 using Microsoft.Diagnostics.Runtime;
+#endif
 
 namespace MelonLoader.CoreClrUtils;
 
@@ -516,6 +518,7 @@ public static unsafe class NativeStackWalk
 
             if (moduleBase == 0)
             {
+#if !ANDROID
                 //Jitted method?
                 using (var dt = DataTarget.CreateSnapshotAndAttach(Environment.ProcessId))
                 {
@@ -534,6 +537,7 @@ public static unsafe class NativeStackWalk
                         continue;
                     }
                 }
+#endif
 
                 if (frame.Function == null && GetHookName(address) is {} hookName)
                 {

@@ -118,6 +118,8 @@ and omitted when the configuration is normalized.
 
 Use `MelonLoader/Latest.log` for the current run, `MelonLoader/Previous.log` for
 the previous nonempty session and `MelonLoader/Logs` for managed history.
+Only Latest.log is flushed after every line. A `Logs` file is buffered, so it can miss
+its last lines when Android kills the process; Previous.log has them.
 Previous.log is preserved before managed startup, including early failures;
 rotation failure keeps Latest.log in append mode instead of erasing it.
 For failures before storage discovery also capture timestamped logcat.
@@ -174,7 +176,11 @@ policy and transaction contract.
   this does not replace physical 16 KiB-device qualification.
 - Game-specific Interop assemblies must be generated off device.
 - Coroutine hosting is validated with asynchronous AssetBundle operations.
-- `Update`, `FixedUpdate`, and `LateUpdate` use the normal injected
-  `MonoBehaviour` phases and have deterministic smoke markers.
-- IMGUI, quit, and scene-unload adapters exist but lack current device probes.
+- `Update` and `LateUpdate` use the normal injected `MonoBehaviour` phases and have
+  deterministic smoke markers.
+- `OnFixedUpdate` and `OnGUI` are never called on Android. Their Unity callbacks are
+  compiled out because each costs a native-to-managed transition at least once per
+  frame or physics step, whether or not a mod overrides it. Use `OnUpdate`.
+- `MelonLoader.bHaptics` and assembly verification are not available on Android.
+- Quit and scene-unload adapters exist but lack current device probes.
 - APK patching, signing, and installation remain external responsibilities.

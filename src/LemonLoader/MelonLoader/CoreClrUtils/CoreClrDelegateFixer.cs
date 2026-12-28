@@ -1,6 +1,8 @@
 ﻿#if NET6_0_OR_GREATER
 
+#if !ANDROID
 using Microsoft.Diagnostics.Runtime;
+#endif
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,6 +18,7 @@ namespace MelonLoader.CoreClrUtils
         private static readonly ModuleBuilder module = assembly.DefineDynamicModule("MelonLoaderFixedHooks");
         private static readonly Dictionary<MethodInfo, Delegate> PinnedFixedDelegates = new();
 
+#if !ANDROID
         internal static bool SanityCheckDetour(ref IntPtr detour)
         {
                 using DataTarget dt = DataTarget.CreateSnapshotAndAttach(Environment.ProcessId);
@@ -80,6 +83,7 @@ namespace MelonLoader.CoreClrUtils
 
             return true;
         }
+#endif
 
         private static Type GetHookWrapperDelegateType(MelonBase melon, MethodInfo managedMethod)
         {
@@ -157,6 +161,7 @@ namespace MelonLoader.CoreClrUtils
             }
         }
 
+#if !ANDROID
         private static void PrintDirtyDelegateWarning(MelonLogger.Instance offendingMelonLogger, string offendingMelonName, MethodBase offendingMethod)
         {
             offendingMelonLogger.BigError(
@@ -167,6 +172,7 @@ namespace MelonLoader.CoreClrUtils
                  + "or annotate your patch function as [UnmanagedCallersOnly] (target net5.0), and then you can directly use &Method as the hook target."
             );
         }
+#endif
     }
 }
 #endif

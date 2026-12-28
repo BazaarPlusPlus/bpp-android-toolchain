@@ -4,6 +4,13 @@ Packaged files below `assets/LemonLoader/deployment` are installed into the
 runtime MelonLoader base directory. Actual APK files are the input; a generated
 file inventory, mixed hash or deployment revision is not an installation gate.
 
+With [`LEMONLOADER_RUNTIME_DIR`](ARCHITECTURE.md#host-installed-runtime-directories)
+set, `<runtime-dir>/deployment` replaces the APK tree as the input. The directory path is
+the update token: the transaction runs when the path changes, not when the game updates.
+Policies are unchanged, so an entry needs `refresh`, `upgrade` or `enforce` in that
+directory's `payload.json` for a new version to replace an installed file. Backups are
+kept below `.lemonloader-backups/tree-<directory-name>`.
+
 ## Editable Inputs
 
 Files can be added, edited or removed from that tree with another installer or

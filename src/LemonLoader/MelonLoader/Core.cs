@@ -2,7 +2,9 @@
 using System.Diagnostics;
 using System.Reflection;
 using System.IO;
+#if !ANDROID
 using bHapticsLib;
+#endif
 using System.Threading;
 using HarmonyLib;
 using MelonLoader.Resolver;
@@ -169,8 +171,8 @@ namespace MelonLoader
 #if ANDROID
             Fixes.Il2CppInterop.AndroidIl2CppInteropFix.Install();
 #endif
-            Fixes.AsmResolver.AsmResolverUtf8StringConcatFix.Install();
 #if !ANDROID
+            Fixes.AsmResolver.AsmResolverUtf8StringConcatFix.Install();
             Fixes.Il2CppInterop.Il2CppInteropUnmangleMethodNameFix.Install();
 #endif
 
@@ -202,7 +204,9 @@ namespace MelonLoader
 
             MelonCompatibilityLayer.LoadModules();
 
+#if !ANDROID
             bHapticsManager.Connect(Properties.BuildInfo.Name, UnityInformationHandler.GameName);
+#endif
 
             MelonFolderHandler.ScanForFolders();
             MelonFolderHandler.LoadMelons(MelonFolderHandler.ScanType.UserLibs);
@@ -318,7 +322,9 @@ namespace MelonLoader
             MelonPreferences.Save();
 
             HarmonyInstance.UnpatchSelf();
+#if !ANDROID
             bHapticsManager.Disconnect();
+#endif
 
 #if NET6_0_OR_GREATER
 #if !ANDROID

@@ -49,6 +49,7 @@ add_library(main SHARED
     src/android_environment.cpp
     src/android_assets.cpp
     src/android_payload.cpp
+    src/android_runtime_directory.cpp
     src/android_deployment.cpp
     src/deployment_policy.hpp
     src/bootstrap.cpp

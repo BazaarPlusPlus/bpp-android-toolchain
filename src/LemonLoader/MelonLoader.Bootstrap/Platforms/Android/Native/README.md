@@ -4,7 +4,7 @@ This directory contains the Android bootstrap.
 It owns only the Android native startup chain:
 
 - Unity `NativeLoader` JNI registration;
-- APK path and asset discovery;
+- APK path and asset discovery, or a host-installed runtime directory;
 - Unity loading and PLT symbol redirection;
 - IL2CPP initialization hooks;
 - direct CoreCLR host startup and the native/managed bootstrap ABI;

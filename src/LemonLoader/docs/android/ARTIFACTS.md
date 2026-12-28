@@ -47,6 +47,11 @@ licenses/MonoMod/LICENSE
 licenses/MonoMod.Common/LICENSE
 ```
 
+`runtime/loader` contains exactly the files listed in
+`scripts/common/AndroidPayload.ps1`. Staging deletes known build output that Android does
+not load and then stops on any other difference, so a new managed dependency has to be
+added to that list.
+
 The supported `libmain.so` is available after
 `scripts/build/build-android-ndk-bootstrap.ps1`.
 `MelonLoader.dll` and `MelonLoader.NativeHost.dll` are available after

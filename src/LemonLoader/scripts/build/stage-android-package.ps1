@@ -28,6 +28,7 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "..\common\AndroidToolchain.ps1")
 $repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
 . (Join-Path $PSScriptRoot "..\common\AndroidDependencies.ps1")
+. (Join-Path $PSScriptRoot "..\common\AndroidPayload.ps1")
 . (Join-Path $PSScriptRoot '../common/RuntimeProfiles.ps1')
 $profile = Get-RuntimeProfile -Name $RuntimeProfile
 $assetLayoutVersion = 9
@@ -209,6 +210,8 @@ if ($Configuration -eq "Release") {
     Get-ChildItem -LiteralPath $melonOutput -Filter "*.pdb" -File -Recurse |
         Remove-Item -Force
 }
+Remove-UnusedLoaderFiles -LoaderRoot $melonOutput
+Assert-LoaderFiles -LoaderRoot $melonOutput -AllowSymbols:($Configuration -ne "Release")
 
 if ($Configuration -eq "Release") {
     $sourceBuiltAssemblies = @(

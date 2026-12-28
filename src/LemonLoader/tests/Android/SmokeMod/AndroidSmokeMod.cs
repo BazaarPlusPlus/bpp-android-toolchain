@@ -13,9 +13,7 @@ namespace LemonLoader.Tests;
 public sealed class AndroidSmokeMod : MelonMod
 {
     private bool _firstUpdateLogged;
-    private bool _firstFixedUpdateLogged;
     private bool _firstLateUpdateLogged;
-    private bool _firstOnGuiLogged;
 
     public override void OnInitializeMelon()
     {
@@ -144,24 +142,6 @@ public sealed class AndroidSmokeMod : MelonMod
                 LoggerInstance.Msg($"JniWorker {version:X} {payloadExists}");
             }
         }).ConfigureAwait(false);
-    }
-
-    public override void OnFixedUpdate()
-    {
-        if (_firstFixedUpdateLogged)
-            return;
-
-        _firstFixedUpdateLogged = true;
-        LoggerInstance.Msg("FirstFixedUpdate");
-    }
-
-    public override void OnGUI()
-    {
-        if (_firstOnGuiLogged)
-            return;
-
-        _firstOnGuiLogged = true;
-        LoggerInstance.Msg("FirstOnGUI");
     }
 
     public override void OnApplicationQuit()
