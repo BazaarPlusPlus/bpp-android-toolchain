@@ -1,0 +1,23 @@
+{
+  "formatVersion": 1,
+  "repositoryUrl": "https://github.com/LemonLoaderX/runtime.git",
+  "defaultProfile": "android",
+  "profiles": {
+    "android": {
+      "rid": "android-arm64",
+      "version": "11.0.0",
+      "revision": "def004750b532f2e81d8b6ff91d19b4d5a3c1b79",
+      "tfm": "net11.0",
+      "minimumApi": 26,
+      "cryptoBackend": "android-jni"
+    },
+    "bionic": {
+      "rid": "linux-bionic-arm64",
+      "version": "11.0.0",
+      "revision": "def004750b532f2e81d8b6ff91d19b4d5a3c1b79",
+      "tfm": "net11.0",
+      "minimumApi": 26,
+      "cryptoBackend": "openssl"
+    }
+  }
+}

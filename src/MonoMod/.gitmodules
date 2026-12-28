@@ -1,0 +1,3 @@
+[submodule "MonoMod.Common"]
+	path = MonoMod.Common
+	url = https://github.com/LemonLoaderX/MonoMod.Common.git

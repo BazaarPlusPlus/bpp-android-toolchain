@@ -1,0 +1,369 @@
+{
+  "formatVersion": 1,
+  "description": "Pinned inputs of the BazaarPlusPlus Android toolchain. upstreamUrl is the original project, sourceUrl is the repository that published the pinned commit, and retrievalUrl is where the commit could be fetched on retrievedOn. The LemonLoaderX organization was no longer reachable on that date; its commits were resolved through the upstream fork networks.",
+  "retrievedOn": "2026-12-28",
+  "components": [
+    {
+      "name": "LemonLoader",
+      "path": "src/LemonLoader",
+      "upstreamUrl": "https://github.com/LavaGang/MelonLoader",
+      "sourceUrl": "https://github.com/LemonLoaderX/LemonLoader",
+      "retrievalUrl": "https://github.com/LavaGang/MelonLoader",
+      "commit": "fbbe90a05ca78621202b7502018a43adbed61a9b",
+      "originalTree": "35213266aa0bd9336a231531d5287ab27d51b297",
+      "importedTree": "a5098405f2976412ecf16b54e469f356e446fcaa",
+      "verbatim": false,
+      "license": "Apache-2.0",
+      "licenseFiles": [
+        "LICENSE.md",
+        "NOTICE.txt"
+      ],
+      "prunedPaths": [
+        {
+          "path": "Dependencies/Dotnet6/dotnet6.linux.x86_64.zip",
+          "gitBlob": "dc223d9c50326497049668f5819eef48f69562c5",
+          "size": 31841097
+        },
+        {
+          "path": "Dependencies/Dotnet6/dotnet6.macos.x86_64.zip",
+          "gitBlob": "b5aa696d08e7ba74533e2493308ae18d12ca1587",
+          "size": 31305575
+        },
+        {
+          "path": "Dependencies/Dotnet6/dotnet6.windows.x86_64.zip",
+          "gitBlob": "b0c88630635b7247ad08e09298e7024fd419ea6a",
+          "size": 33947224
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Buffers.dll",
+          "gitBlob": "9ad4b513ca3ec9cc06130c1edbc8a4e70e31e60c",
+          "size": 4608
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Collections.Immutable.dll",
+          "gitBlob": "af82726b5e7029fdb65b3fc2dbb40395e7453ae7",
+          "size": 259376
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.ComponentModel.Composition.dll",
+          "gitBlob": "f492ce92c7ef448cf7c601336f9cc05ebc5de2eb",
+          "size": 257024
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Configuration.dll",
+          "gitBlob": "595446662a0ca15f92bcfe834bc9802533afaf79",
+          "size": 124928
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Core.dll",
+          "gitBlob": "7d6118675fc1e5029022de6e0a0872246965934d",
+          "size": 1113088
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Data.DataSetExtensions.dll",
+          "gitBlob": "804a2782bc5525e5f0672ca03c01ba519be1a2e4",
+          "size": 29696
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Data.dll",
+          "gitBlob": "b8ebe5c3f44fd50af7ad4e3950dbf1b150cccbd9",
+          "size": 2125312
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Drawing.dll",
+          "gitBlob": "462e7086b79ff8fe246a0ca19373c234466a6ef4",
+          "size": 489984
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.EnterpriseServices.dll",
+          "gitBlob": "80ce8dbdafd2a29487945718076679dc9f2cbe23",
+          "size": 44544
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.IO.Compression.FileSystem.dll",
+          "gitBlob": "636ecc5f26c1d51169ac7052c8e69cccaf4dfb11",
+          "size": 18432
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.IO.Compression.dll",
+          "gitBlob": "e854408cae8d11467993665415b642ec77ea34e9",
+          "size": 114688
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Memory.dll",
+          "gitBlob": "9b9e5edbd2a497ec972c504569a013835a78408d",
+          "size": 4608
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Net.Http.dll",
+          "gitBlob": "8ced256217eb780700c4e703369669cfb6034bf2",
+          "size": 122880
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Numerics.dll",
+          "gitBlob": "4110ae67f70648da352322e1a37d5369dadf30d9",
+          "size": 119296
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Runtime.CompilerServices.Unsafe.6.0.dll",
+          "gitBlob": "6e91f0693626e9bbbc79b2e4d39129bbaa104573",
+          "size": 19256
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Runtime.CompilerServices.Unsafe.dll",
+          "gitBlob": "b17135bc95170151b88fc4679fe8be3758c3c3b9",
+          "size": 16768
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Runtime.Serialization.dll",
+          "gitBlob": "40fbfbf1327d752dc7d2fdc5348812a119e8efdd",
+          "size": 934400
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Runtime.dll",
+          "gitBlob": "fcb17d563c11c6289c5609716cf232b0417b6d95",
+          "size": 12288
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Security.Cryptography.Cng.dll",
+          "gitBlob": "1053ac19da27859398ecee9b421050fd255dd597",
+          "size": 18824
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Security.dll",
+          "gitBlob": "628815cf163beb3edd5f576fce637a2dcd5a1434",
+          "size": 320000
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.ServiceModel.Internals.dll",
+          "gitBlob": "379679ec02d7a0107b7b8a46af372c87ab21f998",
+          "size": 215040
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Transactions.dll",
+          "gitBlob": "f340025c5917681755ba0167acfbd7f7f502f1ff",
+          "size": 35328
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Xml.Linq.dll",
+          "gitBlob": "3b51e9dfbf877ce8b412c80f260bdcaad90af33c",
+          "size": 136704
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.Xml.dll",
+          "gitBlob": "74520b93e76980c76ca0fb5fecd3f03bb68ef711",
+          "size": 3160064
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/System.dll",
+          "gitBlob": "9b223d7a5d843a88ae585638def7359981462e9d",
+          "size": 2639360
+        },
+        {
+          "path": "BaseLibs/MonoBleedingEdgePatches/mscorlib.dll",
+          "gitBlob": "d9b31a610dbf2dc8c91f4ec59f92684ad97926cd",
+          "size": 4631552
+        },
+        {
+          "path": "BaseLibs/NetStandardPatches/System.Configuration.dll",
+          "gitBlob": "06744ac927a7d4f6b0f39b391c15668befd16d22",
+          "size": 124928
+        },
+        {
+          "path": "BaseLibs/NetStandardPatches/System.Core.dll",
+          "gitBlob": "46668911ea3303fc0c9910c7d2f1c6a3640b453c",
+          "size": 265728
+        },
+        {
+          "path": "BaseLibs/NetStandardPatches/System.Xml.dll",
+          "gitBlob": "c2f5fa77484da8121ce8aa7f0ffc32c67238656d",
+          "size": 1270272
+        },
+        {
+          "path": "BaseLibs/NetStandardPatches/System.dll",
+          "gitBlob": "b45a2248aaca83a217f736364ba163154f32a16e",
+          "size": 1679360
+        },
+        {
+          "path": "Dependencies/SupportModules/Mono/Libs/UnityEngine.dll",
+          "gitBlob": "57144286883a3801d5a8552a4b58396cf318237f",
+          "size": 1393152
+        }
+      ],
+      "notes": "Pruned files serve desktop and Mono targets only; the Android build does not read them."
+    },
+    {
+      "name": "Dobby",
+      "path": "src/Dobby",
+      "upstreamUrl": "https://github.com/jmpews/Dobby",
+      "sourceUrl": "https://github.com/LemonLoaderX/Dobby",
+      "retrievalUrl": "https://github.com/jmpews/Dobby",
+      "commit": "0098c8c1dae060e5ad90c7e29310619213fdb40d",
+      "originalTree": "4eca9fff89a6b78f6db9d393561351239db44cac",
+      "importedTree": "4eca9fff89a6b78f6db9d393561351239db44cac",
+      "verbatim": true,
+      "license": "Apache-2.0",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "prunedPaths": []
+    },
+    {
+      "name": "Il2CppInterop",
+      "path": "src/Il2CppInterop",
+      "upstreamUrl": "https://github.com/BepInEx/Il2CppInterop",
+      "sourceUrl": "https://github.com/LemonLoaderX/Il2CppInterop",
+      "retrievalUrl": "https://github.com/BepInEx/Il2CppInterop",
+      "commit": "7394c459d96f85aecc119ed11cf33e6dbe264a63",
+      "originalTree": "300142d17c1508b9174746bef0e0efdde37bd36c",
+      "importedTree": "300142d17c1508b9174746bef0e0efdde37bd36c",
+      "verbatim": true,
+      "license": "LGPL-3.0-only",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "prunedPaths": []
+    },
+    {
+      "name": "MonoMod",
+      "path": "src/MonoMod",
+      "upstreamUrl": "https://github.com/MonoMod/MonoMod",
+      "sourceUrl": "https://github.com/LemonLoaderX/MonoMod",
+      "retrievalUrl": "https://github.com/MonoMod/MonoMod",
+      "commit": "fc9bb8b89ca1fca83bf1b570e9026a6cf7cb9e5f",
+      "originalTree": "b31c5ab0a9af6bd7c4007e89ca766a0b6f3fc845",
+      "importedTree": "912527b47f1230f9244ffac753b00a5e70cbd486",
+      "verbatim": false,
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "prunedPaths": [
+        {
+          "path": "MonoMod.UnitTest/lib/0Harmony.dll",
+          "gitBlob": "6c0dd94e519f23fa6dca753b5093267f01a0adc8",
+          "size": 113152
+        }
+      ],
+      "replacedGitlinks": [
+        {
+          "path": "MonoMod.Common",
+          "commit": "6aef45ff860e32c6a4d06b74ab42346b7f61e6f5",
+          "component": "MonoMod.Common"
+        }
+      ],
+      "notes": "importedTree includes the nested MonoMod.Common component in place of the submodule gitlink. MonoMod.UnitTest does not build without the pruned assembly."
+    },
+    {
+      "name": "MonoMod.Common",
+      "path": "src/MonoMod/MonoMod.Common",
+      "upstreamUrl": "https://github.com/MonoMod/MonoMod.Common",
+      "sourceUrl": "https://github.com/LemonLoaderX/MonoMod.Common",
+      "retrievalUrl": "https://github.com/MonoMod/MonoMod.Common",
+      "commit": "6aef45ff860e32c6a4d06b74ab42346b7f61e6f5",
+      "originalTree": "1be28032a60192334fc1aa0e69cec876130d534b",
+      "importedTree": "1be28032a60192334fc1aa0e69cec876130d534b",
+      "verbatim": true,
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "prunedPaths": []
+    },
+    {
+      "name": "HarmonyX",
+      "path": "src/HarmonyX",
+      "upstreamUrl": "https://github.com/BepInEx/HarmonyX",
+      "sourceUrl": "https://github.com/LemonLoaderX/HarmonyX",
+      "retrievalUrl": "https://github.com/BepInEx/HarmonyX",
+      "commit": "e840099c922b9b4c81facd653b1daf84c978ae6a",
+      "originalTree": "69c8e3845fded88063c86ceb8e59fb1c90dfbf95",
+      "importedTree": "69c8e3845fded88063c86ceb8e59fb1c90dfbf95",
+      "verbatim": true,
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE",
+        "LICENSE.Harmony"
+      ],
+      "prunedPaths": []
+    },
+    {
+      "name": "Java.Interop",
+      "path": "src/Java.Interop",
+      "upstreamUrl": "https://github.com/dotnet/android",
+      "sourceUrl": "https://github.com/dotnet/android",
+      "retrievalUrl": "https://github.com/dotnet/android",
+      "commit": "5b9effb3e32df58a91257f7f92aa595679862a33",
+      "sourcePath": "external/Java.Interop",
+      "originalTree": "83632d93273c27f3f7263c6d6fa2abe8898ab115",
+      "importedTree": "83632d93273c27f3f7263c6d6fa2abe8898ab115",
+      "verbatim": true,
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE",
+        "ThirdPartyNotices.txt"
+      ],
+      "prunedPaths": [],
+      "notes": "originalTree is the tree of sourcePath at the pinned commit, not the repository root tree."
+    }
+  ],
+  "packages": [
+    {
+      "id": "Il2CppInterop.Common",
+      "version": "1.5.1-ci.845",
+      "path": "vendor/nupkgs/Il2CppInterop.Common.1.5.1-ci.845.nupkg",
+      "url": "https://nuget.bepinex.dev/v3/package/il2cppinterop.common/1.5.1-ci.845/il2cppinterop.common.1.5.1-ci.845.nupkg",
+      "sha256": "26d8a3be6ed1a520e74720f93bab4dcfe34521f9afac8bee1cd8259ec7f8f139",
+      "size": 41493,
+      "license": "LGPL-3.0-only",
+      "sourceUrl": "https://github.com/BepInEx/Il2CppInterop",
+      "sourceCommit": "f03c8f4ae507d47ea814f3d11d1ec6b0391c1576"
+    },
+    {
+      "id": "Il2CppInterop.Generator",
+      "version": "1.5.1-ci.845",
+      "path": "vendor/nupkgs/Il2CppInterop.Generator.1.5.1-ci.845.nupkg",
+      "url": "https://nuget.bepinex.dev/v3/package/il2cppinterop.generator/1.5.1-ci.845/il2cppinterop.generator.1.5.1-ci.845.nupkg",
+      "sha256": "ddafff5a89768126c2f22bc1acccb60dca4385f1a7c818c337b40fbfa11c98b2",
+      "size": 259645,
+      "license": "LGPL-3.0-only",
+      "sourceUrl": "https://github.com/BepInEx/Il2CppInterop",
+      "sourceCommit": "f03c8f4ae507d47ea814f3d11d1ec6b0391c1576"
+    },
+    {
+      "id": "Il2CppInterop.HarmonySupport",
+      "version": "1.5.1-ci.845",
+      "path": "vendor/nupkgs/Il2CppInterop.HarmonySupport.1.5.1-ci.845.nupkg",
+      "url": "https://nuget.bepinex.dev/v3/package/il2cppinterop.harmonysupport/1.5.1-ci.845/il2cppinterop.harmonysupport.1.5.1-ci.845.nupkg",
+      "sha256": "e38d2b8838399d09340e7332e88cc2408f075341e330ac53d6dd1ccc57be18c8",
+      "size": 34543,
+      "license": "LGPL-3.0-only",
+      "sourceUrl": "https://github.com/BepInEx/Il2CppInterop",
+      "sourceCommit": "f03c8f4ae507d47ea814f3d11d1ec6b0391c1576"
+    },
+    {
+      "id": "Il2CppInterop.Runtime",
+      "version": "1.5.1-ci.845",
+      "path": "vendor/nupkgs/Il2CppInterop.Runtime.1.5.1-ci.845.nupkg",
+      "url": "https://nuget.bepinex.dev/v3/package/il2cppinterop.runtime/1.5.1-ci.845/il2cppinterop.runtime.1.5.1-ci.845.nupkg",
+      "sha256": "181e586937ba092b2b7d9202425374cb7ed60739704b96e908b51f800c9cb4da",
+      "size": 154132,
+      "license": "LGPL-3.0-only",
+      "sourceUrl": "https://github.com/BepInEx/Il2CppInterop",
+      "sourceCommit": "f03c8f4ae507d47ea814f3d11d1ec6b0391c1576"
+    }
+  ],
+  "externalSources": [
+    {
+      "name": "dotnet-runtime",
+      "url": "https://github.com/BazaarPlusPlus/dotnet-runtime-android",
+      "archiveCommit": "92aa0ef4717d88b81ace810e29dbf4992e5fb81f",
+      "upstreamUrl": "https://github.com/dotnet/runtime",
+      "commit": "def004750b532f2e81d8b6ff91d19b4d5a3c1b79",
+      "originalTree": "bef34369a148ddc5f974373e1fe8648c75381ee4",
+      "upstreamBase": "12e2dc84c3fec81acb741410c787f23d8c65e32d",
+      "license": "MIT",
+      "notes": "Cold source archive of the CoreCLR runtime; not vendored here."
+    }
+  ]
+}
