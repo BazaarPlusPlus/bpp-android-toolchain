@@ -11,6 +11,7 @@ namespace MelonLoader.Support
     internal class SM_Component : MonoBehaviour
     {
         private bool isQuitting;
+        private bool isDestroyed;
 
 #if SM_Il2Cpp
         public SM_Component(IntPtr value) : base(value) { }
@@ -39,6 +40,11 @@ namespace MelonLoader.Support
 #endif
         }
 
+        // Unity calls these callbacks on live components only, so managed identity gives the same
+        // answer as Unity's equality operators without their native calls on every frame.
+        private static bool IsCurrent(SM_Component component)
+            => !component.isDestroyed && ReferenceEquals(Main.component, component);
+
         private void ProcessCoroutineQueue()
         {
             MelonCoroutines._hasProcessed = true;
@@ -58,7 +64,7 @@ namespace MelonLoader.Support
 
         void Start()
         {
-            if ((Main.component == null) || (Main.component != this))
+            if (!IsCurrent(this))
                 return;
 
 #if !ANDROID
@@ -74,7 +80,7 @@ namespace MelonLoader.Support
 
         void Update()
         {
-            if ((Main.component == null) || (Main.component != this))
+            if (!IsCurrent(this))
                 return;
 
             isQuitting = false;
@@ -87,7 +93,9 @@ namespace MelonLoader.Support
 
         void OnDestroy()
         {
-            if ((Main.component == null) || (Main.component != this))
+            bool isCurrent = IsCurrent(this);
+            isDestroyed = true;
+            if (!isCurrent)
                 return;
 
             if (!isQuitting)
@@ -101,7 +109,7 @@ namespace MelonLoader.Support
 
         void OnApplicationQuit()
         {
-            if ((Main.component == null) || (Main.component != this))
+            if (!IsCurrent(this))
                 return;
 
             isQuitting = true;
@@ -113,28 +121,33 @@ namespace MelonLoader.Support
             Main.Interface.DefiniteQuit();
         }
 
+#if !ANDROID
+        // Registering these on Android would make Unity dispatch them, and allocate IMGUI events, for no subscriber.
         void FixedUpdate()
         {
-            if ((Main.component == null) || (Main.component != this))
+            if (!IsCurrent(this))
                 return;
 
             Main.Interface.FixedUpdate();
         }
+#endif
 
         void LateUpdate()
         {
-            if ((Main.component == null) || (Main.component != this))
+            if (!IsCurrent(this))
                 return;
 
             Main.Interface.LateUpdate();
         }
 
+#if !ANDROID
         void OnGUI()
         {
-            if ((Main.component == null) || (Main.component != this))
+            if (!IsCurrent(this))
                 return;
 
             Main.Interface.OnGUI();
         }
+#endif
     }
 }

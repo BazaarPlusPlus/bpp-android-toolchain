@@ -50,6 +50,18 @@ inside an uninitialized runtime. A missing Android handle is rejected; desktop
 hosts retain their legacy lookup when no handle is supplied. Runtime regressions
 verify export lookup through the exact host handle and its ownership contract.
 
+## Startup lookups
+
+Generated type initializers call `IL2CPP.GetIl2CppMethod` once per method, and each call
+used to enumerate the class from the start. `Il2CppMethodCursor` keeps the enumeration of
+the current class open on each thread and indexes the methods it has passed by name.
+Lookups see the same candidates in the same order as a scan from the start, in any call
+order, including overloads whose lookup strings are identical. The runtime tests compare
+it with that scan. `GetIl2CppMethodByToken` still scans from the start.
+
+`Il2CppClassPointerStore` looks up `Il2Cppmscorlib` once instead of once per primitive
+type, and `Il2CppObjectBase.TryCast` resolves its GC handle once.
+
 ## Generator correctness
 
 Unity unstripping preserves explicit layouts, restored type metadata, and method

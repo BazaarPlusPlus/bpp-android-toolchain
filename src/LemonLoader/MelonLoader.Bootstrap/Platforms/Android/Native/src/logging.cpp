@@ -244,9 +244,9 @@ static void log_line(const std::string& message, int priority) {
         latest_log << line;
         latest_log.flush();
     }
+    // Latest.log is the crash evidence. History stays buffered until the stream fills or closes.
     if (historical_log) {
         historical_log << line;
-        historical_log.flush();
     }
 }
 

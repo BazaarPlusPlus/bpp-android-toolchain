@@ -59,6 +59,11 @@ internal static class SearchDirectoryManager
     internal static Assembly Scan(string requestedName)
     {
         MelonDebug.Msg($"[MelonAssemblyResolver] Attempting to find {requestedName}");
+
+        string exactPath = FindExact(requestedName);
+        if (exactPath != null)
+            return Load(requestedName, exactPath);
+
         LemonEnumerator<SearchDirectoryInfo> enumerator = new LemonEnumerator<SearchDirectoryInfo>(SearchDirectoryList);
         while (enumerator.MoveNext())
         {
@@ -78,17 +83,47 @@ internal static class SearchDirectoryManager
             if (string.IsNullOrEmpty(filepath))
                 continue;
 
-            MelonDebug.Msg($"[MelonAssemblyResolver] Loading {requestedName} from {filepath}...");
-
-#if NET6_0_OR_GREATER
-            return AssemblyLoadContext.Default.LoadFromAssemblyPath(filepath);
-#else
-            return Assembly.LoadFrom(filepath);
-#endif
+            return Load(requestedName, filepath);
         }
 
         MelonDebug.Msg($"[MelonAssemblyResolver] Failed to find {requestedName} in any of the known search directories");
         return null;
+    }
+
+    // Probes "<name>.dll" and "<name>.exe" in priority order without listing any directory.
+    private static string FindExact(string requestedName)
+    {
+        // Only plain file names may match, as in the directory scan.
+        if (string.IsNullOrEmpty(requestedName) || Path.GetFileName(requestedName) != requestedName)
+            return null;
+
+        foreach (SearchDirectoryInfo searchDirectory in SearchDirectoryList)
+        {
+            string folderPath = searchDirectory.Path;
+            if (folderPath.ContainsExtension())
+                continue;
+
+            string filepath = Path.Combine(folderPath, requestedName + ".dll");
+            if (File.Exists(filepath))
+                return filepath;
+
+            filepath = Path.Combine(folderPath, requestedName + ".exe");
+            if (File.Exists(filepath))
+                return filepath;
+        }
+
+        return null;
+    }
+
+    private static Assembly Load(string requestedName, string filepath)
+    {
+        MelonDebug.Msg($"[MelonAssemblyResolver] Loading {requestedName} from {filepath}...");
+
+#if NET6_0_OR_GREATER
+        return AssemblyLoadContext.Default.LoadFromAssemblyPath(filepath);
+#else
+        return Assembly.LoadFrom(filepath);
+#endif
     }
 
     private class SearchDirectoryInfo

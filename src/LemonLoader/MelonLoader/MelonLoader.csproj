@@ -41,16 +41,20 @@
         <PackageReference Include="MonoMod.RuntimeDetour" Version="$(MonoModVersion)" />
         <PackageReference Include="MonoMod.Utils" Version="$(MonoModVersion)" />
         <PackageReference Include="Samboy063.Tomlet" Version="$(TomletVersion)" />
-        <PackageReference Include="AsmResolver.DotNet" Version="$(AsmResolverVersion)" />
+        <PackageReference Include="AsmResolver.DotNet" Version="$(AsmResolverVersion)"
+                          Condition="'$(RuntimeIdentifier)' != 'linux-bionic-arm64'" />
 		
-        <PackageReference Include="bHapticsLib" Version="1.0.6" />
+        <PackageReference Include="bHapticsLib" Version="1.0.6"
+                          Condition="'$(RuntimeIdentifier)' != 'linux-bionic-arm64'" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     </ItemGroup>
     <ItemGroup Condition="'$(TargetFramework)' == '$(DotNetTarget)'">
         <PackageReference Include="IndexRange" Version="1.1.1" />
         <PackageReference Include="Microsoft.Bcl" Version="1.1.10" />
-        <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="3.1.512801" />
-        <PackageReference Include="Microsoft.Diagnostics.NETCore.Client" Version="0.2.661903" />
+        <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="3.1.512801"
+                          Condition="'$(RuntimeIdentifier)' != 'linux-bionic-arm64'" />
+        <PackageReference Include="Microsoft.Diagnostics.NETCore.Client" Version="0.2.661903"
+                          Condition="'$(RuntimeIdentifier)' != 'linux-bionic-arm64'" />
         <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.3" />
         <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.3" />
         <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.3" />

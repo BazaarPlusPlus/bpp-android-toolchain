@@ -31,7 +31,8 @@ DOTNET11="<dotnet-11-sdk>/dotnet" bash scripts/test/test-crash-reporting.sh
 Set CXX to an installed C++17 compiler. The libc++ variant also needs its host
 headers/libraries. Bootstrap tests compile production code with NDK JNI and fake
 Java/linker/OS inputs: bounded scans, IL2CPP handle ownership, failure rollback,
-embedded crypto, process locking, editable extraction and system-exit recovery.
+embedded crypto, process locking, editable extraction, host-installed runtime
+directories and system-exit recovery.
 Logging covers severity, previous-session retention and report settings.
 Publication tests cover short/interrupted I/O, failures and sendfile rejection.
 The crash probe uses isolated Linux processes, disables core dumps and checks
@@ -71,10 +72,10 @@ build/repack. `-SkipAndroid -SkipDesktop` narrows it to script/source/Interop te
 Explicit source/pack paths and Development follow [Building](BUILDING.md).
 Add `-HostTests -JvmLibrary "<absolute-jvm-library>" -JavaHome "<jdk>"
 -AndroidSdkRoot "<sdk>"` to include managed behavior, game information, actual JVM
-JNI and callback Java/DEX fixtures. HostTests is explicit so script-only checks
-do not require a JVM/Android SDK. Native WSL tests remain a separate boundary.
-It does not implicitly run Patcher, native WSL suites, devices or a CoreCLR source
-build. Shared managed changes need desktop validation; runtime/packaging changes
+JNI and callback Java/DEX fixtures. On Linux it also runs the bootstrap, logging and
+deployment suites above; on Windows run those through WSL. HostTests is explicit so
+script-only checks do not require a JVM, Android SDK or NDK. It does not implicitly run
+Patcher, devices or a CoreCLR source build. Shared managed changes need desktop validation; runtime/packaging changes
 need both Android and Bionic builds sequentially because staging is shared.
 Managed builds also run MonoModCoreClrProbe and HarmonyCoreClrProbe.
 The Android smoke Mod includes a managed detour regression:
@@ -125,7 +126,7 @@ pwsh -NoProfile -File scripts/test/smoke-test-android.ps1 -PackageName com.examp
 ```
 
 The smoke run requires a fresh Latest.log, managed/backend startup, a live process
-and the Smoke Mod's initialization, scene, Update/FixedUpdate/LateUpdate, JNI
+and the Smoke Mod's initialization, scene, Update/LateUpdate, JNI
 worker and loaded CoreCLR markers. Same-process maps/exports provide evidence
 when Android denies external procfs access. No runtime-identity.json is required.
 Resolve the identity probe's CoreCLR handle from its exact private path in

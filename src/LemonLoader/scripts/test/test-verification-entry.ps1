@@ -67,6 +67,11 @@ $directory = if ($Development) { 'DevelopmentReleases' } else { 'Releases' }
 param($AndroidSdkRoot, $JavaHome)
 if ($AndroidSdkRoot -cne 'fixture SDK' -or $JavaHome -cne 'fixture JDK') { throw 'Host tool paths changed.' }
 '@
+    foreach ($name in @('bootstrap', 'logging', 'deployment')) {
+        Write-Fixture (Join-Path $product "scripts/test/test-android-$name.sh") (
+            'echo "$(basename "$0")" >> "$(dirname "$0")/../../Output/calls.txt"' + "`n" +
+            'test ! -e "$(dirname "$0")/../../Output/fail-$(basename "$0")"' + "`n")
+    }
     Write-Fixture (Join-Path $product 'scripts/build/publish-android-release.ps1') @'
 param($Configuration)
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
@@ -122,6 +127,16 @@ if (Test-Path (Join-Path $root 'Output/change-repack')) {
     & $entry -Il2CppInteropSourceRoot $source -HostTests -JvmLibrary (Join-Path $source 'input.txt') -AndroidSdkRoot 'fixture SDK' `
         -JavaHome 'fixture JDK' -Development -SkipAndroid -SkipDesktop
     if ($dotnetLog.Count -ne 5 -or !$dotnetLog[4].Contains('java-interop')) { throw 'Host suites were not selected.' }
+    if ($IsLinux) {
+        $calls = [IO.File]::ReadAllLines((Join-Path $product 'Output/calls.txt'))
+        if (($calls | Select-Object -Last 3) -join ',' -cne 'test-android-bootstrap.sh,test-android-logging.sh,test-android-deployment.sh') {
+            throw 'Native host fixtures were not selected.'
+        }
+        Write-Fixture (Join-Path $product 'Output/fail-test-android-logging.sh') 'fixture'
+        Reject { & $entry -Il2CppInteropSourceRoot $source -HostTests -JvmLibrary (Join-Path $source 'input.txt') `
+            -Development -SkipAndroid -SkipDesktop } 'test-android-logging.sh failed'
+        [IO.File]::Delete((Join-Path $product 'Output/fail-test-android-logging.sh'))
+    }
     Reject { & $entry -Il2CppInteropSourceRoot $source -SkipAndroid -SkipDesktop } 'does not match pinned tree'
     Write-Fixture (Join-Path $source 'input.txt') 'local tracked edit'
     & $entry -Il2CppInteropSourceRoot $source -Development -SkipAndroid -SkipDesktop

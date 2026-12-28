@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Il2CppInterop.Common.Attributes;
 using Il2CppInterop.Runtime.Attributes;
@@ -10,6 +11,12 @@ namespace Il2CppInterop.Runtime;
 
 public static class Il2CppClassPointerStore
 {
+    private static Assembly? ourCorlib;
+
+    // A failed lookup is not cached: the assembly may be loaded later.
+    internal static Assembly Corlib => ourCorlib ??= AppDomain.CurrentDomain.GetAssemblies()
+        .Single(it => it.GetName().Name == "Il2Cppmscorlib");
+
     public static IntPtr GetNativeClassPointer(Type type)
     {
         if (type == typeof(void)) return Il2CppClassPointerStore<Void>.NativeClassPtr;
@@ -64,8 +71,7 @@ public static class Il2CppClassPointerStore<T>
         }
 
         if (targetType.IsPrimitive || targetType == typeof(string))
-            RuntimeHelpers.RunClassConstructor(AppDomain.CurrentDomain.GetAssemblies()
-                .Single(it => it.GetName().Name == "Il2Cppmscorlib").GetType("Il2Cpp" + targetType.FullName)
+            RuntimeHelpers.RunClassConstructor(Il2CppClassPointerStore.Corlib.GetType("Il2Cpp" + targetType.FullName)
                 .TypeHandle);
 
         foreach (var customAttribute in targetType.CustomAttributes)

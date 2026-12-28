@@ -5,7 +5,9 @@
 #include "deployment_file.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <map>
 #include <vector>
@@ -242,11 +244,49 @@ bool rollback_deployment(std::vector<DeploymentOperation>& operations) {
     return success;
 }
 
-}  // namespace
+bool copy_deployment_tree(const std::filesystem::path& source, const std::filesystem::path& staging) {
+    std::error_code error;
+    const auto status = std::filesystem::symlink_status(source, error);
+    if (status.type() == std::filesystem::file_type::not_found) return true;
+    const auto fail = [&](const std::filesystem::path& path, const std::string& reason) {
+        log_error("Could not stage packaged deployment '" + path.string() + "': " + reason);
+        return false;
+    };
+    if (!std::filesystem::is_directory(status)) return fail(source, "not a directory");
+    error.clear();
+    for (std::filesystem::recursive_directory_iterator iterator(source, error), end;
+         !error && iterator != end; iterator.increment(error)) {
+        const auto type = iterator->symlink_status(error).type();
+        if (error) break;
+        if (type == std::filesystem::file_type::directory) continue;
+        if (type != std::filesystem::file_type::regular) return fail(iterator->path(), "not a regular file");
+        const auto destination = staging / iterator->path().lexically_relative(source);
+        std::string failure;
+        if (!deployment::publish_file(iterator->path(), destination, failure))
+            return fail(iterator->path(), failure);
+        // The installed tree may be read-only. Deployed files stay editable, as when extracted from an APK.
+        std::filesystem::permissions(destination,
+            std::filesystem::perms::owner_read | std::filesystem::perms::owner_write,
+            std::filesystem::perm_options::add, error);
+        if (error) break;
+    }
+    return !error || fail(source, error.message());
+}
 
-bool deploy_assets_if_changed(
+// Names one directory below .lemonloader-backups; it is deleted recursively, so it must never be a path.
+std::string backup_generation(const std::filesystem::path& root) {
+    auto name = "tree-" + root.filename().string();
+    std::replace_if(name.begin(), name.end(), [](unsigned char character) {
+        return !std::isalnum(character) && character != '-' && character != '_';
+    }, '_');
+    return name;
+}
+
+bool deploy_if_changed(
     const std::filesystem::path& base,
-    const PayloadDescriptor& payload) {
+    const PayloadDescriptor& payload,
+    const std::string& generation,
+    const std::function<bool(const std::filesystem::path&)>& stage) {
     const std::filesystem::path state_root = base / ".lemonloader-deployment-state";
     const std::filesystem::path next_state_root =
         base / ".lemonloader-deployment-state.next";
@@ -270,7 +310,6 @@ bool deploy_assets_if_changed(
     }
     const bool update_changed = payload.deployment_stamp.empty() || installed_stamp != payload.deployment_stamp;
 
-    const std::string asset_path = "LemonLoader/deployment";
     if (!update_changed) {
         bool deployment_current = true;
         for (const DeploymentEntry& file : payload.deployment_files) {
@@ -313,9 +352,7 @@ bool deploy_assets_if_changed(
         log_error("Failed to clean packaged deployment staging: " + error.message());
         return false;
     }
-    const std::vector<std::string> children = list_asset_children(asset_path);
-    if (!children.empty() &&
-        !extract_asset_node(asset_path, staging)) {
+    if (!stage(staging)) {
         log_error("Failed to extract packaged deployment files");
         std::filesystem::remove_all(staging, error);
         return false;
@@ -506,8 +543,7 @@ bool deploy_assets_if_changed(
         }
     }
 
-    const std::filesystem::path backup_root =
-        base / ".lemonloader-backups" / (payload.deployment_stamp.empty() ? "unknown-update" : payload.deployment_stamp);
+    const std::filesystem::path backup_root = base / ".lemonloader-backups" / generation;
     if (reject_metadata_symlink(backup_root)) {
         log_error("Packaged deployment backup generation is a symbolic link");
         std::filesystem::remove_all(staging, error);
@@ -605,6 +641,27 @@ bool deploy_assets_if_changed(
             std::to_string(removed_count) + " file(s)");
     }
     return true;
+}
+
+}  // namespace
+
+bool deploy_assets_if_changed(
+    const std::filesystem::path& base,
+    const PayloadDescriptor& payload) {
+    return deploy_if_changed(base, payload,
+        payload.deployment_stamp.empty() ? "unknown-update" : payload.deployment_stamp,
+        [](const std::filesystem::path& staging) {
+            const std::string asset_path = "LemonLoader/deployment";
+            return list_asset_children(asset_path).empty() || extract_asset_node(asset_path, staging);
+        });
+}
+
+bool deploy_from_directory(
+    const std::filesystem::path& base,
+    const PayloadDescriptor& payload,
+    const std::filesystem::path& source) {
+    return deploy_if_changed(base, payload, backup_generation(source.parent_path()),
+        [&](const std::filesystem::path& staging) { return copy_deployment_tree(source, staging); });
 }
 
 bool is_safe_relative_path(const std::string& value) {

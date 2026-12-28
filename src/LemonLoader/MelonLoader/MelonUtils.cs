@@ -167,7 +167,8 @@ namespace MelonLoader
 
         public static MelonBase GetMelonFromStackTrace()
         {
-            StackTrace st = new(3, true);
+            // Only frame assemblies are inspected; resolving file and line numbers would read symbols.
+            StackTrace st = new(3, false);
             return GetMelonFromStackTrace(st);
         }
 

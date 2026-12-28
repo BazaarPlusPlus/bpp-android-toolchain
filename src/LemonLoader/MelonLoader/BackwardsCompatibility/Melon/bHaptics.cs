@@ -1,4 +1,5 @@
-﻿using System;
+﻿#if !ANDROID
+using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 #pragma warning disable 0618
@@ -257,3 +258,4 @@ namespace MelonLoader
             };
     }
 }
+#endif

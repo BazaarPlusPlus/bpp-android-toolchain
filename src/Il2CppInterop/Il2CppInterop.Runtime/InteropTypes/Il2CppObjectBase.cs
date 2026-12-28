@@ -152,16 +152,20 @@ public class Il2CppObjectBase
         if (nestedTypeClassPointer == IntPtr.Zero)
             throw new ArgumentException($"{typeof(T)} is not an Il2Cpp reference type");
 
-        var ownClass = IL2CPP.il2cpp_object_get_class(Pointer);
-        if (!IL2CPP.il2cpp_class_is_assignable_from(nestedTypeClassPointer, ownClass))
-            return null;
-
-        if (RuntimeSpecificsStore.IsInjected(ownClass))
+        // Each Pointer read is a native GC handle lookup. Our handle keeps the object alive, so read it once.
+        var pointer = Pointer;
+        T? result = null;
+        var ownClass = IL2CPP.il2cpp_object_get_class(pointer);
+        if (IL2CPP.il2cpp_class_is_assignable_from(nestedTypeClassPointer, ownClass))
         {
-            if (ClassInjectorBase.GetMonoObjectFromIl2CppPointer(Pointer) is T monoObject) return monoObject;
+            if (RuntimeSpecificsStore.IsInjected(ownClass))
+                result = ClassInjectorBase.GetMonoObjectFromIl2CppPointer(pointer) as T;
+
+            result ??= InitializerStore<T>.Initializer(pointer);
         }
 
-        return InitializerStore<T>.Initializer(Pointer);
+        GC.KeepAlive(this);
+        return result;
     }
 
     ~Il2CppObjectBase()

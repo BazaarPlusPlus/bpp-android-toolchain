@@ -234,13 +234,14 @@
       "retrievalUrl": "https://github.com/BepInEx/Il2CppInterop",
       "commit": "7394c459d96f85aecc119ed11cf33e6dbe264a63",
       "originalTree": "300142d17c1508b9174746bef0e0efdde37bd36c",
-      "importedTree": "300142d17c1508b9174746bef0e0efdde37bd36c",
-      "verbatim": true,
+      "importedTree": "52d44d6a989e8e97bce544c3b45d9bdaa780e319",
+      "verbatim": false,
       "license": "LGPL-3.0-only",
       "licenseFiles": [
         "LICENSE"
       ],
-      "prunedPaths": []
+      "prunedPaths": [],
+      "notes": "importedTree adds the changes under Startup lookups in PATCHES.md to the pinned commit."
     },
     {
       "name": "MonoMod",

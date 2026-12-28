@@ -69,15 +69,7 @@ bool read_deployment_options(JNIEnv* env, jclass json_class, jobject json, Paylo
     return true;
 }
 
-bool read_payload_descriptor(PayloadDescriptor& descriptor) {
-    descriptor = PayloadDescriptor{};
-    std::string json;
-    if (!read_optional_asset_text("LemonLoader/payload.json", json)) {
-        log_error("Could not read APK payload options");
-        return false;
-    }
-    if (json.empty()) return true;
-
+bool parse_payload_descriptor(const std::string& json, PayloadDescriptor& descriptor) {
     JNIEnv* env = nullptr;
     if (java_vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK ||
         env == nullptr) {
@@ -148,6 +140,26 @@ bool read_payload_descriptor(PayloadDescriptor& descriptor) {
     return valid;
 }
 
+bool read_payload_descriptor(PayloadDescriptor& descriptor) {
+    descriptor = PayloadDescriptor{};
+    std::string json;
+    if (!read_optional_asset_text("LemonLoader/payload.json", json)) {
+        log_error("Could not read APK payload options");
+        return false;
+    }
+    return json.empty() || parse_payload_descriptor(json, descriptor);
+}
+
+bool read_payload_descriptor(const std::filesystem::path& path, PayloadDescriptor& descriptor) {
+    descriptor = PayloadDescriptor{};
+    std::string json;
+    if (!read_file(path, json) || json.empty()) {
+        log_error("Could not read payload options from '" + path.string() + "'");
+        return false;
+    }
+    return parse_payload_descriptor(json, descriptor);
+}
+
 std::string apk_update_stamp() {
     JNIEnv* env = nullptr;
     if (!java_vm || java_vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK || !env)
@@ -192,8 +204,13 @@ std::string apk_update_stamp() {
 }
 
 bool extract_runtime_assets() {
+    std::optional<RuntimeDirectories> directories;
+    if (!resolve_runtime_directories(directories)) {
+        return false;
+    }
     PayloadDescriptor payload;
-    if (!read_payload_descriptor(payload)) {
+    if (directories ? !read_payload_descriptor(directories->root / "payload.json", payload)
+                    : !read_payload_descriptor(payload)) {
         return false;
     }
     runtime_paths.runtime_rid = payload.runtime_rid;
@@ -206,7 +223,7 @@ bool extract_runtime_assets() {
     const std::filesystem::path base(runtime_paths.base_directory);
     const std::filesystem::path internal(runtime_paths.internal_data_directory);
     const std::filesystem::path loader = base / "MelonLoader";
-    const bool runtime_extracted = copy_if_changed(
+    const bool runtime_extracted = directories ? publish_runtime_directories(*directories) : copy_if_changed(
                "LemonLoader/runtime/loader/net6",
                loader / "net6",
                base / ".lemonloader-loader-net6-hash",
@@ -233,7 +250,15 @@ bool extract_runtime_assets() {
 
     bool deployed = false;
     if (payload.deployment_valid) {
-        try { deployed = deploy_assets_if_changed(base, payload); }
+        try {
+            if (directories) {
+                // The directory name identifies its contents; MELONLOADER_APK_UPDATE_TOKEN stays keyed to the game.
+                payload.deployment_stamp = directories->root.string();
+                deployed = deploy_from_directory(base, payload, directories->root / "deployment");
+            } else {
+                deployed = deploy_assets_if_changed(base, payload);
+            }
+        }
         catch (const std::exception& error) {
             log_error(std::string("Packaged deployment failed: ") + error.what());
         } catch (...) { log_error("Packaged deployment failed"); }

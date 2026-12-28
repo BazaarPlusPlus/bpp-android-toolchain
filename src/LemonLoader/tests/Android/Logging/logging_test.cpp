@@ -87,14 +87,18 @@ int main(int argc, char** argv) {
     const auto root = std::filesystem::path(argv[1]) / "MelonLoader";
     auto latest = read(root / "Latest.log");
     check("file contains clean text and severities", latest.find('\x1b') == std::string::npos && latest.find("[Mod] hello") != std::string::npos && latest.find("[WARNING] [Mod] warning") != std::string::npos && latest.find("[ERROR] error") != std::string::npos);
-    for (const auto& file : std::filesystem::directory_iterator(root / "Logs"))
-        check("history matches latest", read(file.path()) == latest);
     std::ofstream(root / "Latest.log", std::ios::app) << "emergency append sentinel\n";
     lemon::bootstrap::log_line("after external append");
     latest = read(root / "Latest.log");
     check("normal logger does not overwrite emergency appends", latest.find("emergency append sentinel\n") != std::string::npos);
     lemon::bootstrap::reset_latest_log();
     check("previous session survives reset", read(root / "Previous.log") == latest);
+    // History is buffered while the session runs; closing the session writes all of it.
+    auto session = latest;
+    const std::string external = "emergency append sentinel\n";
+    session.erase(session.find(external), external.size());
+    for (const auto& file : std::filesystem::directory_iterator(root / "Logs"))
+        check("closed history has every line the logger wrote", read(file.path()) == session);
     check("new session starts empty", read(root / "Latest.log").empty());
     lemon::bootstrap::reset_latest_log();
     check("empty session does not replace previous evidence", read(root / "Previous.log") == latest);

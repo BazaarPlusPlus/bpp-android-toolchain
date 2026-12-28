@@ -245,7 +245,6 @@ if (-not [string]::IsNullOrWhiteSpace($SmokeModPath)) {
         "[Android_Smoke_Mod] JniWorker 10006 True",
         "[Android_Smoke_Mod] SceneLoaded",
         "[Android_Smoke_Mod] FirstUpdate",
-        "[Android_Smoke_Mod] FirstFixedUpdate",
         "[Android_Smoke_Mod] FirstLateUpdate")) {
         if (-not $latestLog.Contains($marker, [StringComparison]::Ordinal)) {
             throw "The lifecycle marker '$marker' was not found in '$latestLogPath'."

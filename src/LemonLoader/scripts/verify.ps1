@@ -30,6 +30,13 @@ foreach ($name in @('Il2CppInterop.Runtime.Tests', 'Il2CppInterop.Generator.Test
     if ($LASTEXITCODE -ne 0) { throw "$name failed with exit code $LASTEXITCODE." }
 }
 if ($HostTests) {
+    # The fixtures need a POSIX host; scripts/test documents running them through WSL on Windows.
+    if ($IsLinux) {
+        foreach ($name in @('test-android-bootstrap.sh', 'test-android-logging.sh', 'test-android-deployment.sh')) {
+            & bash (Join-Path $PSScriptRoot "test/$name")
+            if ($LASTEXITCODE -ne 0) { throw "$name failed with exit code $LASTEXITCODE." }
+        }
+    } else { Write-Warning 'Skipping the native host fixtures: they require Linux.' }
     if ([string]::IsNullOrWhiteSpace($JvmLibrary) -or !(Test-Path -LiteralPath $JvmLibrary -PathType Leaf)) {
         throw 'HostTests requires -JvmLibrary pointing to the host JVM shared library.'
     }
