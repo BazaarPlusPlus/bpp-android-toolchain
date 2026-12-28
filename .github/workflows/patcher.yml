@@ -1,0 +1,71 @@
+name: Patcher
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-x64:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/LemonLoader.Patcher
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test scripts, Core, CLI and GUI
+        run: pwsh -NoProfile -File scripts/test.ps1 -Configuration Release
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: git-cliff@2.10.1
+      - name: Test release notes
+        run: bash scripts/test-release-notes.sh
+
+      - name: Publish and package Patcher
+        id: package
+        shell: pwsh
+        run: |
+          $lock = Get-Content ../../eng/components.lock.json -Raw | ConvertFrom-Json
+          $version = ($lock.components | Where-Object name -CEQ 'LemonLoader.Patcher').version
+          ./scripts/publish.ps1 -Runtime linux-x64
+          ./scripts/package-release.ps1 -Runtime linux-x64 -Version $version
+          "directory=src/LemonLoader.Patcher/Output/Packages/$version" >> $env:GITHUB_OUTPUT
+
+      - name: Verify CLI archive and bundled generator
+        working-directory: ${{ steps.package.outputs.directory }}
+        run: |
+          set -euo pipefail
+          archive=LemonLoader.Patcher.CLI-linux-x64.tar.gz
+          sha256sum -c "$archive.sha256"
+          tar -tzf "$archive" > entries.txt
+          for file in LICENSE NOTICE LemonLoader.Patcher.CLI \
+            Tools/Il2CppInterop/Il2CppInterop.CLI.dll \
+            Tools/Il2CppInterop/Il2CppInterop.CLI.deps.json \
+            Tools/Il2CppInterop/Il2CppInterop.CLI.runtimeconfig.json \
+            Tools/Il2CppInterop/lemonloader-il2cppinterop.json; do
+            grep -Fx "$file" entries.txt
+          done
+          tar -xzf "$archive"
+          lock="$GITHUB_WORKSPACE/eng/components.lock.json"
+          patcher=$(jq -er '.components[] | select(.name == "LemonLoader.Patcher").commit' "$lock")
+          interop=$(jq -er '.components[] | select(.name == "Il2CppInterop").commit' "$lock")
+          ./LemonLoader.Patcher.CLI --version | grep -F "+$patcher"
+          dotnet --roll-forward Major Tools/Il2CppInterop/Il2CppInterop.CLI.dll --version | grep -F "+$interop"
+          jq -e --arg rev "$interop" '.revision == $rev' Tools/Il2CppInterop/lemonloader-il2cppinterop.json
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LemonLoader.Patcher.CLI-linux-x64
+          path: |
+            ${{ steps.package.outputs.directory }}/LemonLoader.Patcher.CLI-linux-x64.tar.gz
+            ${{ steps.package.outputs.directory }}/LemonLoader.Patcher.CLI-linux-x64.tar.gz.sha256
+          if-no-files-found: error

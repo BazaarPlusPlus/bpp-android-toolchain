@@ -103,7 +103,7 @@ internal static class Cpp2IlResolver
 internal static class ReleaseResolver
 {
     internal const string LatestUrl =
-        "https://github.com/LemonLoaderX/LemonLoader/releases/latest/download/LemonLoader-runtime-android-arm64.zip";
+        "https://github.com/BazaarPlusPlus/bpp-android-toolchain/releases/latest/download/LemonLoader-runtime-android-arm64.zip";
 
     public static async Task<string> ResolveLatestAsync(
         string root,
@@ -122,7 +122,7 @@ internal static class ReleaseResolver
     {
         runtimeVariant = RuntimeVariants.Normalize(runtimeVariant);
         var releaseFileName = RuntimeVariants.ArchiveName(runtimeVariant);
-        var latestUrl = "https://github.com/LemonLoaderX/LemonLoader/releases/latest/download/" + releaseFileName;
+        var latestUrl = "https://github.com/BazaarPlusPlus/bpp-android-toolchain/releases/latest/download/" + releaseFileName;
         Directory.CreateDirectory(root);
         var path = Path.Combine(root, releaseFileName);
         if (File.Exists(path) && IsReadableRelease(path, runtimeVariant, extractionRoot, cancellationToken))
