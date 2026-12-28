@@ -28,6 +28,7 @@ var float5 = TrampolineHelpers.GetFixedSizeStructType(typeof(Float5), 20);
 Assert(!TrampolineHelpers.IsArm64Hfa(float5), "AAPCS64 limits HFAs to four elements.");
 Assert(Marshal.SizeOf(float5) == 20, "The non-HFA carrier size is incorrect.");
 
+MethodCursorTests.Run();
 VerifyResolvedIcall();
 VerifyMissingIcall();
 VerifyHookExceptionReporter();

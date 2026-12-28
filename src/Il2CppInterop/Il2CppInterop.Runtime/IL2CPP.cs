@@ -106,13 +106,10 @@ public static unsafe class IL2CPP
 
         var methodsSeen = 0;
         var lastMethod = IntPtr.Zero;
-        var iter = IntPtr.Zero;
         IntPtr method;
-        while ((method = il2cpp_class_get_methods(clazz, ref iter)) != IntPtr.Zero)
+        var cursor = Il2CppMethodCursor.ForClass(clazz);
+        for (var candidate = 0; (method = cursor.GetCandidate(methodName, candidate)) != IntPtr.Zero; candidate++)
         {
-            if (il2cpp_method_get_name_(method) != methodName)
-                continue;
-
             if (il2cpp_method_get_param_count(method) != argTypes.Length)
                 continue;
 
@@ -168,7 +165,7 @@ public static unsafe class IL2CPP
         foreach (var argType in argTypes)
             Logger.Instance.LogTrace("    {ArgType}", argType);
         Logger.Instance.LogTrace("Available methods of this name follow:");
-        iter = IntPtr.Zero;
+        var iter = IntPtr.Zero;
         while ((method = il2cpp_class_get_methods(clazz, ref iter)) != IntPtr.Zero)
         {
             if (il2cpp_method_get_name_(method) != methodName)
