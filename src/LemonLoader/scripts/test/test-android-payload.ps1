@@ -17,6 +17,28 @@ function Reject([string]$Message, [switch]$AllowSymbols) {
     throw "Accepted loader files that should report '$Message'."
 }
 try {
+    if ($script:UnusedDotnetFrameworkFiles.Count -ne 88 -or
+        @($script:UnusedDotnetFrameworkFiles | Sort-Object -Unique).Count -ne 88) { throw 'Framework trim list changed.' }
+    $ordered = [string[]]$script:UnusedDotnetFrameworkFiles.Clone()
+    [Array]::Sort($ordered, [StringComparer]::Ordinal)
+    if (($ordered -join ',') -cne ($script:UnusedDotnetFrameworkFiles -join ',')) { throw 'Unsorted framework trim list.' }
+    foreach ($file in $script:UnusedDotnetFrameworkFiles + $script:RequiredDotnetFrameworkFiles + 'Future.dll') {
+        Add-File "framework/$file"
+    }
+    $framework = Join-Path $fixture 'framework'
+    try { Assert-DotnetFrameworkFiles $framework; throw 'Accepted untrimmed framework.' }
+    catch { if ($_.Exception.Message -notlike 'Unused framework file*') { throw } }
+    Remove-UnusedDotnetFrameworkFiles $framework
+    Remove-UnusedDotnetFrameworkFiles $framework
+    Assert-DotnetFrameworkFiles $framework
+    if (!(Test-Path (Join-Path $framework 'Future.dll'))) { throw 'Removed unknown framework file.' }
+    Remove-Item (Join-Path $framework 'System.Net.Quic.dll')
+    try { Assert-DotnetFrameworkFiles $framework; throw 'Accepted missing framework dependency.' }
+    catch { if ($_.Exception.Message -notlike 'Missing required framework file: System.Net.Quic.dll') { throw } }
+    foreach ($file in @('net6/Iced.dll', 'net6/Newtonsoft.Json.dll')) {
+        if ($file -cnotin $script:UnusedLoaderFiles) { throw "Expected loader trim: $file" }
+    }
+
     foreach ($file in $script:LoaderFiles + $script:UnusedLoaderFiles) { Add-File $file }
     if (@($script:LoaderFiles | Where-Object { $_ -in $script:UnusedLoaderFiles }).Count) { throw 'A required file is also removed.' }
     Remove-UnusedLoaderFiles -LoaderRoot $fixture

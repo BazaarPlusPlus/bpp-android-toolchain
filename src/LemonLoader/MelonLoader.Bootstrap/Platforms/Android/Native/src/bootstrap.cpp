@@ -1,5 +1,6 @@
 #include "lemon_bootstrap.h"
 #include "state.hpp"
+#include "boot_metrics.hpp"
 #include "jni_utils.hpp"
 
 #include <dlfcn.h>
@@ -28,6 +29,7 @@ enum class NativeLoadState {
 NativeLoadState native_load_state = NativeLoadState::not_started;
 
 jboolean native_load_impl(JNIEnv* env, jstring native_library_directory) {
+    const auto t0_ns = monotonic_ns();
     const std::lock_guard lock(native_loader_mutex);
     if (native_load_state == NativeLoadState::loaded) {
         log_line("Reusing the process-scoped Android bootstrap");
@@ -37,6 +39,7 @@ jboolean native_load_impl(JNIEnv* env, jstring native_library_directory) {
         log_error("Refusing to retry a failed Android bootstrap load in the same process");
         return JNI_FALSE;
     }
+    boot_t0_ns = t0_ns;
     native_load_state = NativeLoadState::failed;
 
     std::string unity_library_path = "libunity.so";
@@ -111,10 +114,12 @@ jboolean native_load_impl(JNIEnv* env, jstring native_library_directory) {
         return JNI_FALSE;
     }
     reset_latest_log();
+    boot_metric("native_enter", boot_t0_ns);
     recover_system_exit(env);
     if (!extract_runtime_assets() || (!runtime_paths.loader_disabled && !install_symbol_redirect())) {
         return JNI_FALSE;
     }
+    if (!runtime_paths.loader_disabled) boot_metric("route_b_ready");
     unity_load_guard.release();
     native_load_state = NativeLoadState::loaded;
     log_line(runtime_paths.loader_disabled

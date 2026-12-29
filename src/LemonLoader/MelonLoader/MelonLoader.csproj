@@ -46,7 +46,6 @@
 		
         <PackageReference Include="bHapticsLib" Version="1.0.6"
                           Condition="'$(RuntimeIdentifier)' != 'linux-bionic-arm64'" />
-        <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     </ItemGroup>
     <ItemGroup Condition="'$(TargetFramework)' == '$(DotNetTarget)'">
         <PackageReference Include="IndexRange" Version="1.1.1" />

@@ -473,6 +473,10 @@ void reserve_il2cpp_near_capacity() {
     }
 }
 
+void* get_cached_injection_target(uint32_t id) {
+    return id < resolved_targets.size() ? resolved_targets[id] : nullptr;
+}
+
 }  // namespace lemon::bootstrap
 
 extern "C" LEMON_EXPORT void* ResolveArm64Il2CppInjectionTarget(
