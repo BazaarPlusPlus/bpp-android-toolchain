@@ -42,8 +42,13 @@ Unity reference restoration tries MelonLoader.UnityDependencies, then
 unity.bepinex.dev. Downloads/extracted assemblies are checked and recorded in
 lemonloader-unity-dependencies.json. unity-dependencies accepts --cache; its default
 is `.tools/UnityDependencies` beside the Patcher executable, shared with patching.
-Local references and cached/explicit
-Cpp2IL are necessary for offline generation.
+For strict offline generation, pass `generate-interop --offline` with all three
+explicit paths: `--unity-libraries` (containing UnityEngine.dll), `--cpp2il`
+(executable) and `--il2cppinterop-cli` (managed CLI DLL). The last path can point
+to the packaged `Tools/Il2CppInterop/Il2CppInterop.CLI.dll`. Patcher skips download
+and cache resolution. External tools run as supplied and must work offline.
+The manifest omits wall-clock time. The bundled generator derives module IDs
+from the emitted assembly contents.
 Custom generators must produce valid DLLs; Patcher no longer repairs generated
 metadata. Lightweight generation records are produced only for explicit
 exports. [Workflow](WORKFLOW.md) covers generation without a Loader and direct

@@ -24,6 +24,11 @@ jobs:
       - name: Test scripts, Core, CLI and GUI
         run: pwsh -NoProfile -File scripts/test.ps1 -Configuration Release
 
+      - name: Test generator output
+        run: dotnet run --project ../Il2CppInterop/Il2CppInterop.Generator.Tests -c Release -p:GeneratePackageOnBuild=false
+        env:
+          DOTNET_ROLL_FORWARD: Major
+
       - uses: taiki-e/install-action@v2
         with:
           tool: git-cliff@2.10.1
@@ -36,8 +41,8 @@ jobs:
         run: |
           $lock = Get-Content ../../eng/components.lock.json -Raw | ConvertFrom-Json
           $version = ($lock.components | Where-Object name -CEQ 'LemonLoader.Patcher').version
-          ./scripts/publish.ps1 -Runtime linux-x64
-          ./scripts/package-release.ps1 -Runtime linux-x64 -Version $version
+          ./scripts/publish.ps1 -Runtime linux-x64 -CliOnly
+          ./scripts/package-release.ps1 -Runtime linux-x64 -Version $version -CliOnly
           "directory=src/LemonLoader.Patcher/Output/Packages/$version" >> $env:GITHUB_OUTPUT
 
       - name: Verify CLI archive and bundled generator
@@ -54,6 +59,10 @@ jobs:
             Tools/Il2CppInterop/lemonloader-il2cppinterop.json; do
             grep -Fx "$file" entries.txt
           done
+          if grep -Ei '/([^/]*clang[^/]*|CppAst|Il2CppInterop.StructGenerator|System.CommandLine.resources)\.dll$' entries.txt; then
+            echo '::error::CLI archive includes unused generator dependencies.'
+            exit 1
+          fi
           tar -xzf "$archive"
           lock="$GITHUB_WORKSPACE/eng/components.lock.json"
           patcher=$(jq -er '.components[] | select(.name == "LemonLoader.Patcher").commit' "$lock")

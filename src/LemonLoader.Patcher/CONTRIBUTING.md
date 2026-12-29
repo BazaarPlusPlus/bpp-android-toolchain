@@ -161,6 +161,7 @@ pwsh -NoProfile -File scripts/package-release.ps1 `
     -Version "v$($properties.Project.PropertyGroup.Version)"
 ```
 
+Use `-CliOnly` on both scripts to skip GUI publishing and packaging, as in Patcher CI.
 Publishing builds both RIDs by default; pass the same Runtime to publishing and
 packaging to select one. Per-RID output under Output/Releases contains independent
 CLI and GUI directories, each with its own Tools/Il2CppInterop and legal files.

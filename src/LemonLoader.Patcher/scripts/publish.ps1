@@ -8,6 +8,8 @@ param(
 
     [string]$Il2CppInteropSourceRoot,
 
+    [switch]$CliOnly,
+
     [switch]$AllowDirtySource
 )
 
@@ -34,6 +36,8 @@ $projects = @(
         SingleFile = $true
     }
 )
+
+if ($CliOnly) { $projects = @($projects | Where-Object Name -CEQ 'CLI') }
 
 . (Join-Path $PSScriptRoot 'common/Paths.ps1')
 
@@ -90,6 +94,7 @@ try {
         --output $toolOutput `
         --no-self-contained `
         -p:SourceRevisionId=$($dependency.Revision) `
+        -p:PatcherBundle=true `
         -p:GeneratePackageOnBuild=false `
         -p:DebugType=None `
         -p:DebugSymbols=false
@@ -154,13 +159,20 @@ try {
                 if ($LASTEXITCODE -ne 0) {
                     throw "Publishing $($project.Name) for $runtimeIdentifier failed with exit code $LASTEXITCODE."
                 }
-                Move-Item -LiteralPath $publishOutput `
-                    -Destination (Join-Path $runtimeStaging $project.Name)
                 $applicationRoot = Join-Path $runtimeStaging $project.Name
+                Move-Item -LiteralPath $publishOutput -Destination $applicationRoot
+                $suffix = if ($runtimeIdentifier -eq 'win-x64') { '.exe' } else { '' }
+                $executable = Join-Path $applicationRoot "LemonLoader.Patcher.$($project.Name)$suffix"
+                if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
+                    throw "Published executable is missing at '$executable'."
+                }
                 $bundledToolDirectory = Join-Path $applicationRoot "Tools\Il2CppInterop"
                 New-Item -ItemType Directory -Force -Path $bundledToolDirectory | Out-Null
                 Get-ChildItem -LiteralPath $toolOutput -Force |
                     Copy-Item -Destination $bundledToolDirectory -Recurse -Force
+                if (-not (Test-Path -LiteralPath (Join-Path $bundledToolDirectory "Il2CppInterop.CLI.dll") -PathType Leaf)) {
+                    throw "Published Patcher is missing the fixed Il2CppInterop generator."
+                }
                 foreach ($legalFile in @("LICENSE", "NOTICE")) {
                     $legalPath = Join-Path $repositoryRoot $legalFile
                     if (-not (Test-Path -LiteralPath $legalPath -PathType Leaf)) {
@@ -170,19 +182,6 @@ try {
                 }
             }
 
-            $cliExecutable = Join-Path $runtimeStaging `
-                "CLI\LemonLoader.Patcher.CLI$(if ($runtimeIdentifier -eq 'win-x64') { '.exe' })"
-            $guiExecutable = Join-Path $runtimeStaging `
-                "GUI\LemonLoader.Patcher.GUI$(if ($runtimeIdentifier -eq 'win-x64') { '.exe' })"
-            if (-not (Test-Path -LiteralPath $cliExecutable -PathType Leaf) -or
-                -not (Test-Path -LiteralPath $guiExecutable -PathType Leaf)) {
-                throw "Published CLI or GUI executable is missing for $runtimeIdentifier."
-            }
-            if (-not (Test-Path -LiteralPath `
-                    (Join-Path $bundledToolDirectory "Il2CppInterop.CLI.dll") `
-                    -PathType Leaf)) {
-                throw "Published Patcher is missing the fixed Il2CppInterop generator."
-            }
             $bundledLemonRelease = @(Get-ChildItem `
                 -LiteralPath $runtimeStaging `
                 -Filter "LemonLoader-Android-arm64.zip" `

@@ -14,9 +14,15 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(PatcherBundle)' == 'true'">
+    <DefineConstants>$(DefineConstants);PATCHER_BUNDLE</DefineConstants>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Il2CppInterop.Generator\Il2CppInterop.Generator.csproj"/>
-    <ProjectReference Include="..\Il2CppInterop.StructGenerator\Il2CppInterop.StructGenerator.csproj"/>
+    <ProjectReference Include="..\Il2CppInterop.StructGenerator\Il2CppInterop.StructGenerator.csproj" Condition="'$(PatcherBundle)' != 'true'"/>
   </ItemGroup>
 
   <ItemGroup>

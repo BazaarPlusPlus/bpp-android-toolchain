@@ -62,6 +62,14 @@ it with that scan. `GetIl2CppMethodByToken` still scans from the start.
 `Il2CppClassPointerStore` looks up `Il2Cppmscorlib` once instead of once per primitive
 type, and `Il2CppObjectBase.TryCast` resolves its GC handle once.
 
+## Patcher generator
+
+Patcher publishes the CLI with `PatcherBundle=true` to omit wrapper-gen and
+its Clang dependencies. Standalone CLI builds retain wrapper-gen.
+Generation orders input files by name and emits a fixed PE timestamp. The MVID
+comes from a SHA-256 digest of the PE with the MVID slot zeroed, including the
+assembly name and generated code. The generator tests compare independent runs.
+
 ## Generator correctness
 
 Unity unstripping preserves explicit layouts, restored type metadata, and method

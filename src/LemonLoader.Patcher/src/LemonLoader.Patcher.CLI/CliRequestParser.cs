@@ -52,9 +52,11 @@ internal static class CliRequestParser
     {
         var hasInput = args.Length > 0 && !args[0].StartsWith('-');
         var parsed = CliOptions.Parse(hasInput ? args[1..] : args,
-            ["--output", "--game-assembly", "--metadata", "--unity-version", "--unity-libraries", "--cpp2il", "--il2cppinterop-cli"]);
+            ["--output", "--game-assembly", "--metadata", "--unity-version", "--unity-libraries", "--cpp2il", "--il2cppinterop-cli"],
+            switches: ["--offline"]);
         return new InteropRequest
         {
+            Offline = parsed.Has("--offline"),
             InputPath = hasInput ? args[0] : null, OutputPath = parsed.Required("--output"),
             GameAssemblyPath = parsed.Optional("--game-assembly"), MetadataPath = parsed.Optional("--metadata"),
             UnityVersion = parsed.Optional("--unity-version"), UnityLibrariesPath = parsed.Optional("--unity-libraries"),

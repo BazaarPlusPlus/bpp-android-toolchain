@@ -257,6 +257,7 @@ public static class CliApplication
           --game-assembly <path>          Override native binary
           --metadata <path>               Override metadata
           --unity-version <version>       Override detected Unity version; required without game input
+          --offline                       Disable downloads and require all three local paths below
           --unity-libraries <directory>   Existing Unity reference assemblies
           --cpp2il <path>                 Existing Cpp2IL executable
           --il2cppinterop-cli <path>      Custom generator DLL with adjacent dependencies

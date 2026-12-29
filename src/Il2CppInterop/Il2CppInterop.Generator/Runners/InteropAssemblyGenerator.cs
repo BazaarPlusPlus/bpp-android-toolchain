@@ -47,7 +47,8 @@ internal class InteropAssemblyGeneratorRunner : IRunner
         if (!string.IsNullOrEmpty(options.UnityBaseLibsDir))
             using (new TimingCookie("Reading unity assemblies"))
             {
-                unityAssemblies = new AssemblyMetadataAccess(Directory.EnumerateFiles(options.UnityBaseLibsDir, "*.dll"));
+                unityAssemblies = new AssemblyMetadataAccess(
+                    Directory.EnumerateFiles(options.UnityBaseLibsDir, "*.dll").OrderBy(path => path, StringComparer.Ordinal));
             }
         else
             unityAssemblies = NullMetadataAccess.Instance;

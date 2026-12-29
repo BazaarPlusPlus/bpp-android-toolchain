@@ -4,6 +4,8 @@ param(
     [ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+(?:[-.][A-Za-z0-9.-]+)?$')]
     [string]$Version,
 
+    [switch]$CliOnly,
+
     [ValidateSet("win-x64", "linux-x64")]
     [string[]]$Runtime = @("win-x64", "linux-x64")
 )
@@ -202,10 +204,11 @@ if (Test-Path -LiteralPath $packageRoot) {
 }
 New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
 
+$applications = if ($CliOnly) { 'CLI' } else { 'GUI', 'CLI' }
 $assets = [Collections.Generic.List[string]]::new()
 try {
     foreach ($runtimeIdentifier in $Runtime) {
-      foreach ($application in @('GUI', 'CLI')) {
+      foreach ($application in $applications) {
         $runtimeRoot = Join-Path $releaseRoot "$runtimeIdentifier/$application"
         Assert-PublishTree -Path $runtimeRoot -RuntimeIdentifier $runtimeIdentifier -Application $application
 

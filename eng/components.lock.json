@@ -201,14 +201,15 @@
       "retrievalUrl": "https://github.com/tonykae/LemonLoader.Patcher",
       "commit": "636d2fd83aa46a6fde3e11a48bb615bbb37bc22d",
       "originalTree": "8012bc9904c00f64cd47e25256c4df27d6d33a01",
-      "importedTree": "8012bc9904c00f64cd47e25256c4df27d6d33a01",
-      "verbatim": true,
+      "importedTree": "f5fc5d8e9335adc7a87bf607bf02967adc9c2de1",
+      "verbatim": false,
       "license": "Apache-2.0",
       "licenseFiles": [
         "LICENSE",
         "NOTICE"
       ],
-      "prunedPaths": []
+      "prunedPaths": [],
+      "notes": "importedTree includes the in-tree generator integration and the CLI packaging and offline generation changes."
     },
     {
       "name": "Dobby",
@@ -234,14 +235,14 @@
       "retrievalUrl": "https://github.com/BepInEx/Il2CppInterop",
       "commit": "7394c459d96f85aecc119ed11cf33e6dbe264a63",
       "originalTree": "300142d17c1508b9174746bef0e0efdde37bd36c",
-      "importedTree": "52d44d6a989e8e97bce544c3b45d9bdaa780e319",
+      "importedTree": "f490be0fcc21a43a3b872e7f8dc660aacba54e57",
       "verbatim": false,
       "license": "LGPL-3.0-only",
       "licenseFiles": [
         "LICENSE"
       ],
       "prunedPaths": [],
-      "notes": "importedTree adds the changes under Startup lookups in PATCHES.md to the pinned commit."
+      "notes": "importedTree includes the Startup lookups and Patcher generator changes in PATCHES.md."
     },
     {
       "name": "MonoMod",

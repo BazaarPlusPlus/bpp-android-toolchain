@@ -5,7 +5,9 @@ using Il2CppInterop;
 using Il2CppInterop.Common;
 using Il2CppInterop.Generator;
 using Il2CppInterop.Generator.Runners;
+#if !PATCHER_BUNDLE
 using Il2CppInterop.StructGenerator;
+#endif
 using Microsoft.Extensions.Logging;
 
 var command = new RootCommand { new Option<bool>("--verbose", "Produce more verbose output") };
@@ -95,6 +97,7 @@ deobfGenerateCommand.Handler = CommandHandler.Create((DeobfGenerateCommandOption
         .Run();
 });
 
+#if !PATCHER_BUNDLE
 var wrapperCommand = new Command("wrapper-gen")
 {
     new Option<DirectoryInfo>("--headers",
@@ -109,12 +112,13 @@ wrapperCommand.Handler = CommandHandler.Create((WrapperCommandOptions opts) =>
 {
     Il2CppStructWrapperGenerator.Generate(opts.Build());
 });
+command.Add(wrapperCommand);
+#endif
 
 deobfCommand.Add(deobfAnalyzeCommand);
 deobfCommand.Add(deobfGenerateCommand);
 command.Add(deobfCommand);
 command.Add(generateCommand);
-command.Add(wrapperCommand);
 
 return command.Invoke(args);
 
@@ -138,6 +142,7 @@ internal record BaseCmdOptions(bool Verbose)
     }
 }
 
+#if !PATCHER_BUNDLE
 internal record WrapperCommandOptions(DirectoryInfo Headers, DirectoryInfo Output, bool Verbose)
 {
     public virtual Il2CppStructWrapperGeneratorOptions Build()
@@ -152,6 +157,7 @@ internal record WrapperCommandOptions(DirectoryInfo Headers, DirectoryInfo Outpu
         return new Il2CppStructWrapperGeneratorOptions(Headers.FullName, Output.FullName, logger);
     }
 }
+#endif
 
 internal record GenerateCommandOptions(
     bool Verbose,
