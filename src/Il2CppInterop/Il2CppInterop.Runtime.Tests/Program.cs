@@ -15,6 +15,19 @@ if (args.Length == 2 && args[0] == "--native-hfa")
     return;
 }
 
+// Resolve in a fresh context because unrelated ABI tests also reference the wrapper assembly.
+var context = new LazyInteropContext();
+var runtime = context.LoadFromAssemblyPath(typeof(ClassInjector).Assembly.Location);
+var injector = runtime.GetType(typeof(ClassInjector).FullName!, true)!;
+var resolve = injector.GetMethod("ResolveSystemType", BindingFlags.Static | BindingFlags.NonPublic)!;
+Assert(!context.Assemblies.Any(a => a.GetName().Name == "Il2Cppmscorlib"), "Wrapper was preloaded.");
+var wrapper = (Type)resolve.Invoke(null, new object[] { "Il2CppSystem.Void", "mscorlib" })!;
+var store = runtime.GetType(typeof(Il2CppClassPointerStore).FullName!, true)!;
+var corlib = store.GetProperty("Corlib", BindingFlags.Static | BindingFlags.NonPublic)!;
+Assert(context.Assemblies.Contains(wrapper.Assembly) && wrapper.Assembly == (Assembly)corlib.GetValue(null)!,
+    "Failed to resolve corlib on demand.");
+context.Unload();
+
 VerifyHfa<Float2>(8, typeof(float), 2);
 VerifyHfa<Double4>(32, typeof(double), 4);
 VerifyHfa<SequentialFloat3>(12, typeof(float), 3);
@@ -326,4 +339,13 @@ struct NestedFloat4
 {
     [FieldOffset(0)] public Float2 A;
     [FieldOffset(8)] public Float2 B;
+}
+
+internal sealed class LazyInteropContext : System.Runtime.Loader.AssemblyLoadContext
+{
+    internal LazyInteropContext() : base(isCollectible: true) { }
+
+    protected override Assembly? Load(AssemblyName name) => name.Name == "Il2Cppmscorlib"
+        ? LoadFromAssemblyPath(Path.Combine(AppContext.BaseDirectory, "Il2Cppmscorlib.dll"))
+        : null;
 }

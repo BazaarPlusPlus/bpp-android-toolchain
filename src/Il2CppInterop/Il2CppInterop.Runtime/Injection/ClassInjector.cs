@@ -1116,7 +1116,10 @@ public static unsafe partial class ClassInjector
         if (type.FullName!.StartsWith("System"))
         {
             var fullName = $"Il2Cpp{type.FullName}";
-            var resolvedType = Type.GetType($"{fullName}, Il2Cpp{type.Assembly.GetName().Name}", false);
+            var resolvedType = Type.GetType($"{fullName}, Il2Cpp{type.Assembly.GetName().Name}", false)
+                ?? Type.GetType($"{fullName}, Il2Cppmscorlib", false)
+                ?? Type.GetType($"{fullName}, Il2CppSystem", false)
+                ?? Type.GetType($"{fullName}, Il2CppSystem.Core", false);
             if (resolvedType != null)
                 return resolvedType;
 
@@ -1128,7 +1131,7 @@ public static unsafe partial class ClassInjector
         return type;
     }
 
-    private static string GetIl2CppTypeFullName(Il2CppTypeStruct* typePointer)
+    private static (string TypeName, string AssemblyName) GetIl2CppTypeFullName(Il2CppTypeStruct* typePointer)
     {
         var klass = UnityVersionHandler.Wrap((Il2CppClass*)IL2CPP.il2cpp_class_from_type((IntPtr)typePointer));
         var assembly = UnityVersionHandler.Wrap(UnityVersionHandler.Wrap(klass.Image).Assembly);
@@ -1150,21 +1153,25 @@ public static unsafe partial class ClassInjector
         fullName.Append(string.Join("+", names));
 
         var assemblyName = Marshal.PtrToStringUTF8(assembly.Name.Name);
-        if (assemblyName != "mscorlib")
-        {
-            fullName.Append(", ");
-            fullName.Append(assemblyName);
-        }
+        return (fullName.ToString(), assemblyName ?? "mscorlib");
+    }
 
-        return fullName.ToString();
+    internal static Type ResolveSystemType(string typeName, string assemblyName)
+    {
+        var fullName = assemblyName == "mscorlib" ? typeName : $"{typeName}, {assemblyName}";
+        return Type.GetType($"{typeName}, {assemblyName}", false)
+            ?? Type.GetType($"Il2Cpp{typeName}, Il2Cpp{assemblyName}", false)
+            ?? Type.GetType($"{typeName}, Il2Cpp{assemblyName}", false)
+            ?? Type.GetType($"Il2Cpp.{typeName}, Il2Cpp{assemblyName}", false)
+            ?? Type.GetType(fullName)
+            ?? Type.GetType(fullName.Contains('.') ? "Il2Cpp" + fullName : "Il2Cpp." + fullName)
+            ?? throw new NullReferenceException($"Couldn't find System.Type for Il2Cpp type: {fullName}");
     }
 
     internal static Type SystemTypeFromIl2CppType(Il2CppTypeStruct* typePointer)
     {
-        var fullName = GetIl2CppTypeFullName(typePointer);
-        var type = Type.GetType(fullName)
-            ?? Type.GetType(fullName.Contains('.') ? "Il2Cpp" + fullName : "Il2Cpp." + fullName)
-            ?? throw new NullReferenceException($"Couldn't find System.Type for Il2Cpp type: {fullName}");
+        var (typeName, assemblyName) = GetIl2CppTypeFullName(typePointer);
+        var type = ResolveSystemType(typeName, assemblyName);
 
         INativeTypeStruct wrappedType = UnityVersionHandler.Wrap(typePointer);
         if (wrappedType.Type == Il2CppTypeEnum.IL2CPP_TYPE_GENERICINST)

@@ -57,7 +57,12 @@ used to enumerate the class from the start. `Il2CppMethodCursor` keeps the enume
 the current class open on each thread and indexes the methods it has passed by name.
 Lookups see the same candidates in the same order as a scan from the start, in any call
 order, including overloads whose lookup strings are identical. The runtime tests compare
-it with that scan. `GetIl2CppMethodByToken` still scans from the start.
+it with that scan. Token and name lookups share the raw method pointers but populate
+their indexes independently, so token-only scans never ask for method names.
+
+The injection resolver probes assembly-qualified wrapper names on demand. Only the
+audited blittable leaf imports suppress GC transitions. Native booleans use byte
+returns behind the original managed signatures.
 
 `Il2CppClassPointerStore` looks up `Il2Cppmscorlib` once instead of once per primitive
 type, and `Il2CppObjectBase.TryCast` resolves its GC handle once.

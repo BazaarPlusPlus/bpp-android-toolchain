@@ -45,6 +45,9 @@ static Class cases[] = {
 EXPORT void *fixture_class(int index) { return &cases[index]; }
 EXPORT void *il2cpp_domain_get(void) { return cases; }
 EXPORT void **il2cpp_domain_get_assemblies(void *domain, uint32_t *count) { (void)domain; *count = 0; return NULL; }
+// Suppressed imports in the domain initializer bind even when the assembly count is zero.
+EXPORT void *il2cpp_assembly_get_image(void *assembly) { (void)assembly; return NULL; }
+EXPORT const char *il2cpp_image_get_name(void *image) { (void)image; return NULL; }
 EXPORT bool il2cpp_class_is_valuetype(Class *klass) { return klass->value_type; }
 EXPORT bool il2cpp_class_is_enum(Class *klass) { return klass->enum_type; }
 EXPORT void *il2cpp_class_get_type(Class *klass) { return klass; }
