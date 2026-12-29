@@ -4,12 +4,21 @@ using Il2CppInterop.Runtime;
 internal static unsafe class MethodCursorTests
 {
     private static string?[] ourMethods = Array.Empty<string?>();
-    private static int ourNextCalls;
+    private static int ourNextCalls, ourNameCalls, ourTokenCalls;
 
     internal static void Run()
     {
         ourMethods = Enumerable.Range(0, 200).Select(index => (string?)$"Method{index}").ToArray();
         var cursor = CreateCursor();
+        for (var index = ourMethods.Length - 1; index >= 0; index--)
+            Assert(cursor.GetByToken(index) == Method(index), "Reverse token lookup differs.");
+        for (var index = 0; index < ourMethods.Length; index++)
+            Assert(cursor.GetByToken(index) == Method(index), "Repeated token lookup differs.");
+        Assert(cursor.GetByToken(-1) == IntPtr.Zero && cursor.GetByToken(201) == IntPtr.Zero, "Token miss differs.");
+        Assert(ourNextCalls == 201 && ourTokenCalls == 200 && ourNameCalls == 0, "Token scan restarted or decoded names.");
+        Assert(cursor.GetCandidate("Method199", 0) == Method(199) && ourNextCalls == 201, "Name scan lost passed methods.");
+
+        cursor = CreateCursor();
         ourNextCalls = 0;
         for (var index = 0; index < ourMethods.Length; index++)
             Assert(cursor.GetCandidate($"Method{index}", 0) == Method(index), "Sequential lookup differs.");
@@ -48,7 +57,7 @@ internal static unsafe class MethodCursorTests
                 yield return Method(index);
     }
 
-    private static Il2CppMethodCursor CreateCursor() => new((IntPtr)1, &NextMethod, &GetName);
+    private static Il2CppMethodCursor CreateCursor() => new((IntPtr)1, &NextMethod, &GetName, &GetToken);
 
     private static IntPtr Method(int index) => (IntPtr)(0x1000 + index);
 
@@ -61,7 +70,17 @@ internal static unsafe class MethodCursorTests
         return Method(index);
     }
 
-    private static string? GetName(IntPtr method) => ourMethods[(int)method - 0x1000];
+    private static uint GetToken(IntPtr method)
+    {
+        ourTokenCalls++;
+        return (uint)method - 0x1000;
+    }
+
+    private static string? GetName(IntPtr method)
+    {
+        ourNameCalls++;
+        return ourMethods[(int)method - 0x1000];
+    }
 
     private static void Assert(bool condition, string message)
     {

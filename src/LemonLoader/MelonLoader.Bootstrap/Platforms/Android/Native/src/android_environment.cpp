@@ -1,4 +1,6 @@
 #include "state.hpp"
+#include "boot_metrics.hpp"
+#include "runtime_config.hpp"
 #include "jni_utils.hpp"
 #include "process_lock.hpp"
 
@@ -152,12 +154,18 @@ bool prepare_android_runtime() {
     const char* existing_path = getenv("PATH");
     const std::string path = runtime_paths.dotnet_directory + ':' +
         (existing_path == nullptr ? "" : existing_path);
-    if (!set_environment("MELONLOADER_BASE_DIR", runtime_paths.base_directory.c_str()) ||
+    if (!set_environment("LEMONLOADER_BOOT_T0_NS", std::to_string(boot_t0_ns).c_str()) ||
+        !set_environment("MELONLOADER_BASE_DIR", runtime_paths.base_directory.c_str()) ||
         !set_environment("MELONLOADER_DOTNET_ROOT", runtime_paths.dotnet_directory.c_str()) ||
         !set_environment("MELONLOADER_ANDROID_PACKAGE", runtime_paths.package_name.c_str()) ||
         !set_environment("MELONLOADER_BOOTSTRAP_KIND", "ndk") ||
         !set_environment("DOTNET_ROOT", runtime_paths.dotnet_directory.c_str()) ||
         !set_environment("PATH", path.c_str())) return false;
+    std::ifstream overrides(std::filesystem::path(runtime_paths.base_directory) / "UserData" / "coreclr.env");
+    apply_coreclr_overrides(overrides, [](const std::string& key, const std::string& value) {
+        if (setenv(key.c_str(), value.c_str(), 1) == 0)
+            log_line("[CoreCLR] Applied override " + key + "=" + value);
+    });
     configure_android_certificate_store();
     configure_crash_reporting();
 

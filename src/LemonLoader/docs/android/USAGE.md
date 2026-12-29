@@ -116,6 +116,18 @@ Android does not write `keep_cpp2il_output` or `disable_start_screen`: generatio
 runs off device and the Android host has no start screen. Old entries are ignored
 and omitted when the configuration is normalized.
 
+For startup comparisons, filter the `LemonLoader` logcat tag or
+`MelonLoader/Latest.log` for `[BPP_BOOT_METRIC]`. Each phase records a monotonic
+nanosecond timestamp and milliseconds since entry to the native loader.
+
+To test CoreCLR settings without rebuilding, put one assignment per line in
+`UserData/coreclr.env`, for example `DOTNET_TieredPGO=0`, and restart the
+process. Blank lines and lines beginning with `#` are ignored. Only names
+matching `DOTNET_[A-Za-z0-9_]+` are accepted. Applied values appear in the log.
+These overrides take precedence over the tiering defaults in
+`MelonLoader/net6/MelonLoader.runtimeconfig.json`. Remove the file and restart
+to restore the defaults.
+
 Use `MelonLoader/Latest.log` for the current run, `MelonLoader/Previous.log` for
 the previous nonempty session and `MelonLoader/Logs` for managed history.
 Only Latest.log is flushed after every line. A `Logs` file is buffered, so it can miss

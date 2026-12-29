@@ -251,6 +251,20 @@ int main(int argc, char** argv) {
     hook_status = 0;
     std::cout << "PASS checked hook failures, unrecovered-state termination and detach pointer contract\n";
 
+    for (uint32_t id : {2u, 3u}) {
+        resolved_targets[id] = address;
+        target = address;
+        NativeHookAttach(&target, detour);
+        auto* hook = injection_hook_for(address);
+        assert(target == reinterpret_cast<void*>(0x7890) && hook->original == target && hook->managed == detour);
+        target = address;
+        hook_status = -1;
+        assert(!TryNativeHookDetach(&target, detour) && hook->managed == detour);
+        hook_status = 0;
+        assert(TryNativeHookDetach(&target, detour) && !hook->managed && !hook->original);
+        resolved_targets[id] = nullptr;
+    }
+
     std::string failure;
     AAssetManager manager;
     assert(extract_asset_file(&manager, "fixture", fixture / "asset", failure));

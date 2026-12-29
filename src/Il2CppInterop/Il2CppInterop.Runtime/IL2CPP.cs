@@ -78,11 +78,8 @@ public static unsafe class IL2CPP
         if (clazz == IntPtr.Zero)
             return NativeStructUtils.GetMethodInfoForMissingMethod(token.ToString());
 
-        var iter = IntPtr.Zero;
-        IntPtr method;
-        while ((method = il2cpp_class_get_methods(clazz, ref iter)) != IntPtr.Zero)
-            if (il2cpp_method_get_token(method) == token)
-                return method;
+        var method = Il2CppMethodCursor.ForClass(clazz).GetByToken(token);
+        if (method != IntPtr.Zero) return method;
 
         var className = il2cpp_class_get_name_(clazz);
         Logger.Instance.LogTrace("Unable to find method {ClassName}::{Token}", className, token);
@@ -399,9 +396,11 @@ public static unsafe class IL2CPP
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_array_class_get(IntPtr element_class, uint rank);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern uint il2cpp_array_length(IntPtr array);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern uint il2cpp_array_get_byte_length(IntPtr array);
 
@@ -418,22 +417,30 @@ public static unsafe class IL2CPP
     public static extern IntPtr il2cpp_bounded_array_class_get(IntPtr element_class, uint rank,
         [MarshalAs(UnmanagedType.I1)] bool bounded);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern int il2cpp_array_element_size(IntPtr array_class);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_assembly_get_image(IntPtr assembly);
 
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_class_enum_basetype(IntPtr klass);
 
-    [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    public static extern bool il2cpp_class_is_generic(IntPtr klass);
+    [SuppressGCTransition]
+    [DllImport("GameAssembly", EntryPoint = nameof(il2cpp_class_is_generic), CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+    private static extern byte _il2cpp_class_is_generic(IntPtr klass);
 
-    [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    public static extern bool il2cpp_class_is_inflated(IntPtr klass);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool il2cpp_class_is_generic(IntPtr klass) => _il2cpp_class_is_generic(klass) != 0;
+
+    [SuppressGCTransition]
+    [DllImport("GameAssembly", EntryPoint = nameof(il2cpp_class_is_inflated), CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+    private static extern byte _il2cpp_class_is_inflated(IntPtr klass);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool il2cpp_class_is_inflated(IntPtr klass) => _il2cpp_class_is_inflated(klass) != 0;
 
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     [return: MarshalAs(UnmanagedType.I1)]
@@ -490,51 +497,69 @@ public static unsafe class IL2CPP
     public static extern IntPtr il2cpp_class_get_method_from_name(IntPtr klass,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string name, int argsCount);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern nint il2cpp_class_get_name(IntPtr klass);
 
     public static string? il2cpp_class_get_name_(IntPtr klass)
         => Marshal.PtrToStringUTF8(il2cpp_class_get_name(klass));
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern nint il2cpp_class_get_namespace(IntPtr klass);
 
     public static string? il2cpp_class_get_namespace_(IntPtr klass)
         => Marshal.PtrToStringUTF8(il2cpp_class_get_namespace(klass));
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_class_get_parent(IntPtr klass);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_class_get_declaring_type(IntPtr klass);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern int il2cpp_class_instance_size(IntPtr klass);
 
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern uint il2cpp_class_num_fields(IntPtr enumKlass);
 
-    [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    public static extern bool il2cpp_class_is_valuetype(IntPtr klass);
+    [SuppressGCTransition]
+    [DllImport("GameAssembly", EntryPoint = nameof(il2cpp_class_is_valuetype), CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+    private static extern byte _il2cpp_class_is_valuetype(IntPtr klass);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool il2cpp_class_is_valuetype(IntPtr klass) => _il2cpp_class_is_valuetype(klass) != 0;
 
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern int il2cpp_class_value_size(IntPtr klass, ref uint align);
 
-    [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    public static extern bool il2cpp_class_is_blittable(IntPtr klass);
+    [SuppressGCTransition]
+    [DllImport("GameAssembly", EntryPoint = nameof(il2cpp_class_is_blittable), CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+    private static extern byte _il2cpp_class_is_blittable(IntPtr klass);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool il2cpp_class_is_blittable(IntPtr klass) => _il2cpp_class_is_blittable(klass) != 0;
+
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern int il2cpp_class_get_flags(IntPtr klass);
 
-    [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    public static extern bool il2cpp_class_is_abstract(IntPtr klass);
+    [SuppressGCTransition]
+    [DllImport("GameAssembly", EntryPoint = nameof(il2cpp_class_is_abstract), CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+    private static extern byte _il2cpp_class_is_abstract(IntPtr klass);
 
-    [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    public static extern bool il2cpp_class_is_interface(IntPtr klass);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool il2cpp_class_is_abstract(IntPtr klass) => _il2cpp_class_is_abstract(klass) != 0;
+
+    [SuppressGCTransition]
+    [DllImport("GameAssembly", EntryPoint = nameof(il2cpp_class_is_interface), CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+    private static extern byte _il2cpp_class_is_interface(IntPtr klass);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool il2cpp_class_is_interface(IntPtr klass) => _il2cpp_class_is_interface(klass) != 0;
 
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern int il2cpp_class_array_element_size(IntPtr klass);
@@ -542,9 +567,11 @@ public static unsafe class IL2CPP
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_class_from_type(IntPtr type);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_class_get_type(IntPtr klass);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern uint il2cpp_class_get_type_token(IntPtr klass);
 
@@ -552,14 +579,21 @@ public static unsafe class IL2CPP
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool il2cpp_class_has_attribute(IntPtr klass, IntPtr attr_class);
 
-    [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    public static extern bool il2cpp_class_has_references(IntPtr klass);
+    [SuppressGCTransition]
+    [DllImport("GameAssembly", EntryPoint = nameof(il2cpp_class_has_references), CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+    private static extern byte _il2cpp_class_has_references(IntPtr klass);
 
-    [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    public static extern bool il2cpp_class_is_enum(IntPtr klass);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool il2cpp_class_has_references(IntPtr klass) => _il2cpp_class_has_references(klass) != 0;
 
+    [SuppressGCTransition]
+    [DllImport("GameAssembly", EntryPoint = nameof(il2cpp_class_is_enum), CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+    private static extern byte _il2cpp_class_is_enum(IntPtr klass);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool il2cpp_class_is_enum(IntPtr klass) => _il2cpp_class_is_enum(klass) != 0;
+
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_class_get_image(IntPtr klass);
 
@@ -569,6 +603,7 @@ public static unsafe class IL2CPP
     public static string? il2cpp_class_get_assemblyname_(IntPtr klass)
         => Marshal.PtrToStringUTF8(il2cpp_class_get_assemblyname(klass));
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern int il2cpp_class_get_rank(IntPtr klass);
 
@@ -584,6 +619,7 @@ public static unsafe class IL2CPP
 
     //[DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     //public extern static ulong il2cpp_stats_get_value(IL2CPP_Stat stat);
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_domain_get();
 
@@ -609,21 +645,26 @@ public static unsafe class IL2CPP
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern void il2cpp_unhandled_exception(IntPtr ex);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern int il2cpp_field_get_flags(IntPtr field);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern nint il2cpp_field_get_name(IntPtr field);
 
     public static string? il2cpp_field_get_name_(IntPtr field)
         => Marshal.PtrToStringUTF8(il2cpp_field_get_name(field));
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_field_get_parent(IntPtr field);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern uint il2cpp_field_get_offset(IntPtr field);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_field_get_type(IntPtr field);
 
@@ -700,12 +741,15 @@ public static unsafe class IL2CPP
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern void il2cpp_unity_liveness_calculation_from_statics(IntPtr state);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_method_get_return_type(IntPtr method);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_method_get_declaring_type(IntPtr method);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern nint il2cpp_method_get_name(IntPtr method);
 
@@ -720,30 +764,43 @@ public static unsafe class IL2CPP
         return (IntPtr)reflectionMethod->method;
     }
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", EntryPoint = nameof(il2cpp_method_get_from_reflection), CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     private static extern IntPtr _il2cpp_method_get_from_reflection(IntPtr method);
 
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_method_get_object(IntPtr method, IntPtr refclass);
 
-    [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    public static extern bool il2cpp_method_is_generic(IntPtr method);
+    [SuppressGCTransition]
+    [DllImport("GameAssembly", EntryPoint = nameof(il2cpp_method_is_generic), CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+    private static extern byte _il2cpp_method_is_generic(IntPtr method);
 
-    [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    public static extern bool il2cpp_method_is_inflated(IntPtr method);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool il2cpp_method_is_generic(IntPtr method) => _il2cpp_method_is_generic(method) != 0;
 
-    [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    public static extern bool il2cpp_method_is_instance(IntPtr method);
+    [SuppressGCTransition]
+    [DllImport("GameAssembly", EntryPoint = nameof(il2cpp_method_is_inflated), CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+    private static extern byte _il2cpp_method_is_inflated(IntPtr method);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool il2cpp_method_is_inflated(IntPtr method) => _il2cpp_method_is_inflated(method) != 0;
+
+    [SuppressGCTransition]
+    [DllImport("GameAssembly", EntryPoint = nameof(il2cpp_method_is_instance), CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+    private static extern byte _il2cpp_method_is_instance(IntPtr method);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool il2cpp_method_is_instance(IntPtr method) => _il2cpp_method_is_instance(method) != 0;
+
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern uint il2cpp_method_get_param_count(IntPtr method);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_method_get_param(IntPtr method, uint index);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_method_get_class(IntPtr method);
 
@@ -751,9 +808,11 @@ public static unsafe class IL2CPP
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool il2cpp_method_has_attribute(IntPtr method, IntPtr attr_class);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern uint il2cpp_method_get_flags(IntPtr method, ref uint iflags);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern uint il2cpp_method_get_token(IntPtr method);
 
@@ -783,27 +842,34 @@ public static unsafe class IL2CPP
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern void il2cpp_profiler_install_thread(IntPtr start, IntPtr end);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern uint il2cpp_property_get_flags(IntPtr prop);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_property_get_get_method(IntPtr prop);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_property_get_set_method(IntPtr prop);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern nint il2cpp_property_get_name(IntPtr prop);
 
     public static string? il2cpp_property_get_name_(IntPtr prop)
         => Marshal.PtrToStringUTF8(il2cpp_property_get_name(prop));
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_property_get_parent(IntPtr prop);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_object_get_class(IntPtr obj);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern uint il2cpp_object_get_size(IntPtr obj);
 
@@ -813,6 +879,7 @@ public static unsafe class IL2CPP
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_object_new(IntPtr klass);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_object_unbox(IntPtr obj);
 
@@ -861,9 +928,11 @@ public static unsafe class IL2CPP
 
     // [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     // public extern static void il2cpp_runtime_unhandled_exception_policy_set(IL2CPP_RuntimeUnhandledExceptionPolicy value);
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern int il2cpp_string_length(IntPtr str);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern char* il2cpp_string_chars(IntPtr str);
 
@@ -885,6 +954,7 @@ public static unsafe class IL2CPP
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_string_is_interned(string str);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_thread_current();
 
@@ -897,9 +967,12 @@ public static unsafe class IL2CPP
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern void** il2cpp_thread_get_all_attached_threads(ref uint size);
 
-    [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    public static extern bool il2cpp_is_vm_thread(IntPtr thread);
+    [SuppressGCTransition]
+    [DllImport("GameAssembly", EntryPoint = nameof(il2cpp_is_vm_thread), CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+    private static extern byte _il2cpp_is_vm_thread(IntPtr thread);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool il2cpp_is_vm_thread(IntPtr thread) => _il2cpp_is_vm_thread(thread) != 0;
 
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern void il2cpp_current_thread_walk_frame_stack(IntPtr func, IntPtr user_data);
@@ -932,6 +1005,7 @@ public static unsafe class IL2CPP
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_type_get_object(IntPtr type);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern int il2cpp_type_get_type(IntPtr type);
 
@@ -944,10 +1018,14 @@ public static unsafe class IL2CPP
     public static string? il2cpp_type_get_name_(IntPtr type)
         => Marshal.PtrToStringUTF8(il2cpp_type_get_name(type));
 
-    [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    public static extern bool il2cpp_type_is_byref(IntPtr type);
+    [SuppressGCTransition]
+    [DllImport("GameAssembly", EntryPoint = nameof(il2cpp_type_is_byref), CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+    private static extern byte _il2cpp_type_is_byref(IntPtr type);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool il2cpp_type_is_byref(IntPtr type) => _il2cpp_type_is_byref(type) != 0;
+
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern uint il2cpp_type_get_attrs(IntPtr type);
 
@@ -958,15 +1036,18 @@ public static unsafe class IL2CPP
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_type_get_assembly_qualified_name(IntPtr type);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_image_get_assembly(IntPtr image);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern nint il2cpp_image_get_name(IntPtr image);
 
     public static string? il2cpp_image_get_name_(IntPtr image)
         => Marshal.PtrToStringUTF8(il2cpp_image_get_name(image));
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern nint il2cpp_image_get_filename(IntPtr image);
 
@@ -976,6 +1057,7 @@ public static unsafe class IL2CPP
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern IntPtr il2cpp_image_get_entry_point(IntPtr image);
 
+    [SuppressGCTransition]
     [DllImport("GameAssembly", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern uint il2cpp_image_get_class_count(IntPtr image);
 

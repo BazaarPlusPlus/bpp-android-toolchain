@@ -281,6 +281,11 @@ Copy-Item -LiteralPath $coreLibSource `
 Copy-Item -LiteralPath $managedRuntimeEngine `
     -Destination (Join-Path $sharedRuntimeOutput "libcoreclr.so") -Force
 
+if ($profile.rid -ceq 'android-arm64') {
+    Remove-UnusedDotnetFrameworkFiles -FrameworkRoot $sharedRuntimeOutput
+    Assert-DotnetFrameworkFiles -FrameworkRoot $sharedRuntimeOutput
+}
+
 $runtimeConfigs = Get-ChildItem -LiteralPath $melonOutput `
     -Filter "MelonLoader.runtimeconfig.json" -File -Recurse
 if ($runtimeConfigs.Count -ne 1) {

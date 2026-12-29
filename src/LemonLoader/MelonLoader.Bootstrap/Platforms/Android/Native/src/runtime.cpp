@@ -1,6 +1,9 @@
 #include "lemon_bootstrap.h"
 #include "plthook.h"
 #include "state.hpp"
+#include "boot_metrics.hpp"
+#include "runtime_config.hpp"
+#include "injection_hooks.hpp"
 #include "native_errors.hpp"
 
 #include <dlfcn.h>
@@ -170,6 +173,7 @@ void* il2cpp_init_detour(const char* domain_name) {
     void* domain = original_il2cpp_init == nullptr
         ? nullptr
         : original_il2cpp_init(domain_name);
+    boot_metric("il2cpp_init_done");
     initialize_managed_runtime();
     return domain;
 }
@@ -291,38 +295,34 @@ bool initialize_managed_runtime_impl() {
     if (trusted_platform_assemblies.empty()) {
         return false;
     }
-    const char* property_keys[]{
-        "TRUSTED_PLATFORM_ASSEMBLIES",
-        "APP_PATHS",
-        "APP_NI_PATHS",
-        "NATIVE_DLL_SEARCH_DIRECTORIES",
-        "PLATFORM_RESOURCE_ROOTS",
-        "APP_CONTEXT_BASE_DIRECTORY",
-        "RUNTIME_IDENTIFIER",
-        "System.Globalization.Invariant",
-        "System.Globalization.PredefinedCulturesOnly",
-        "System.Reflection.Metadata.MetadataUpdater.IsSupported",
-        "PINVOKE_OVERRIDE",
+    runtime_properties properties{
+        {"TRUSTED_PLATFORM_ASSEMBLIES", trusted_platform_assemblies},
+        {"APP_PATHS", managed_directory.string()},
+        {"APP_NI_PATHS", managed_directory.string()},
+        {"NATIVE_DLL_SEARCH_DIRECTORIES", native_search_directories},
+        {"PLATFORM_RESOURCE_ROOTS", runtime_directory.string()},
+        {"APP_CONTEXT_BASE_DIRECTORY", managed_directory.string()},
+        {"RUNTIME_IDENTIFIER", runtime_paths.runtime_rid},
+        {"System.Globalization.Invariant", "true"},
+        {"System.Globalization.PredefinedCulturesOnly", "true"},
+        {"System.Reflection.Metadata.MetadataUpdater.IsSupported", "false"},
+        {"PINVOKE_OVERRIDE", pinvoke_override},
     };
-    const char* property_values[]{
-        trusted_platform_assemblies.c_str(),
-        managed_directory.c_str(),
-        managed_directory.c_str(),
-        native_search_directories.c_str(),
-        runtime_directory.c_str(),
-        managed_directory.c_str(),
-        runtime_paths.runtime_rid.c_str(),
-        "true",
-        "true",
-        "false",
-        pinvoke_override.c_str(),
-    };
+    std::ifstream config(managed_directory / "MelonLoader.runtimeconfig.json");
+    if (config && !runtime_config_reader(config).read(properties))
+        log_line("[CoreCLR] Ignoring invalid MelonLoader.runtimeconfig.json");
+
+    std::vector<const char*> property_keys, property_values;
+    for (const auto& [key, value] : properties) {
+        property_keys.push_back(key.c_str());
+        property_values.push_back(value.c_str());
+    }
     int status = initialize(
         native_host.c_str(),
         "LemonLoader",
         static_cast<int>(std::size(property_keys)),
-        property_keys,
-        property_values,
+        property_keys.data(),
+        property_values.data(),
         &coreclr_host_handle,
         &coreclr_domain_id);
     if (status < 0 || coreclr_host_handle == nullptr || coreclr_domain_id == 0) {
@@ -353,6 +353,7 @@ bool initialize_managed_runtime_impl() {
         return false;
     }
 
+    boot_metric("coreclr_ready");
     void* bootstrap_handle = dlopen("libmain.so", RTLD_NOW | RTLD_NOLOAD);
     if (bootstrap_handle == nullptr) {
         log_error("Could not acquire the NDK bootstrap module handle");
@@ -461,10 +462,12 @@ extern "C" LEMON_EXPORT void NativeHookAttach(void** target, void* detour) {
         });
         void* const hook_target = *target;
         void* original = nullptr;
-        const int status = DobbyHook(hook_target, detour, &original);
+        auto* hook = injection_hook_for(hook_target);
+        const int status = hook ? hook->attach(hook_target, detour, DobbyHook)
+                                : DobbyHook(hook_target, detour, &original);
         lemon::bootstrap::check_hook_result(status, "NativeHookAttach", hook_target, detour);
         if (status == 0) {
-            *target = original;
+            *target = hook ? hook->original : original;
         } else {
             *target = nullptr;
         }
@@ -476,7 +479,9 @@ extern "C" LEMON_EXPORT void NativeHookAttach(void** target, void* detour) {
 extern "C" LEMON_EXPORT int32_t TryNativeHookDetach(void** target, void* detour) {
     return lemon::bootstrap::native_boundary("NativeHookDetach", int32_t{0}, [&]() -> int32_t {
         if (target == nullptr || *target == nullptr) return 0;
+        auto* hook = injection_hook_for(*target);
         const int status = DobbyDestroy(*target);
+        if (status == 0 && hook) hook->clear();
         if (status != 0) {
             std::ostringstream message;
             message << "DobbyDestroy failed with status " << status

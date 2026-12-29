@@ -11,7 +11,7 @@ Failure failure = Failure::none;
 bool pending = false, throw_unload = false;
 int opens = 0, closes = 0, loads = 0, unloads = 0, global_deletes = 0;
 int environment_calls = 0, extraction_calls = 0, redirect_calls = 0;
-std::string last_error;
+std::string last_error, metrics;
 
 jint unity_load(JavaVM*, void*) {
     ++loads;
@@ -66,9 +66,11 @@ extern "C" void* __wrap_dlsym(void*, const char* name) {
 extern "C" int __android_log_write(int, const char*, const char*) { return 0; }
 
 namespace lemon::bootstrap {
-void log_line(const std::string&) {}
+void log_line(const std::string& line) {
+    if (line.find("[BPP_BOOT_METRIC]") == 0) metrics += line + "\n";
+}
 void log_error(const std::string& message) { last_error = message; }
-void reset_latest_log() {}
+void reset_latest_log() { metrics.clear(); }
 void recover_system_exit(JNIEnv*) noexcept {}
 bool initialize_android_environment(JNIEnv*) {
     ++environment_calls;
@@ -133,6 +135,8 @@ int main() {
     assert(native_load(&env, nullptr, nullptr) == JNI_TRUE);
     assert(native_load(&env, nullptr, nullptr) == JNI_TRUE);
     assert(native_unload(&env, nullptr) == JNI_TRUE);
+    assert(metrics.find("[BPP_BOOT_METRIC] phase=native_enter mono_ns=" + std::to_string(boot_t0_ns) +
+                        " elapsed_ms=0.00\n[BPP_BOOT_METRIC] phase=route_b_ready mono_ns=") == 0);
     assert(opens == 1 && loads == 1 && environment_calls == 1 && extraction_calls == 1 && redirect_calls == 1);
     assert(closes == 0 && unloads == 0 && global_deletes == 0);
     assert(unity_handle && asset_manager && asset_manager_object);

@@ -48,3 +48,5 @@ for name in editable-deployment runtime-directory; do
         "$test_root/${name//-/_}_test.cpp" -Wl,--gc-sections -o "$build_root/$name-test"
     env -u LEMONLOADER_RUNTIME_DIR -u LEMONLOADER_INTEROP_DIR "$build_root/$name-test" "$fixture/$name"
 done
+"${CXX:-c++}" -std=c++17 -I"$native_root/src" "$test_root/startup_test.cpp" -o "$build_root/startup-test"
+"$build_root/startup-test"

@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Il2CppInterop.Common.Attributes;
@@ -13,9 +12,7 @@ public static class Il2CppClassPointerStore
 {
     private static Assembly? ourCorlib;
 
-    // A failed lookup is not cached: the assembly may be loaded later.
-    internal static Assembly Corlib => ourCorlib ??= AppDomain.CurrentDomain.GetAssemblies()
-        .Single(it => it.GetName().Name == "Il2Cppmscorlib");
+    internal static Assembly Corlib => ourCorlib ??= typeof(Void).Assembly;
 
     public static IntPtr GetNativeClassPointer(Type type)
     {

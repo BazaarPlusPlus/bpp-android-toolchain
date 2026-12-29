@@ -30,21 +30,15 @@ namespace MelonLoader.Support
 
         private static ISupportModule_To Initialize(ISupportModule_From interface_from)
         {
-            Interface = interface_from; 
-
-            foreach (var file in Directory.GetFiles(MelonEnvironment.Il2CppAssembliesDirectory, "*.dll"))
-            {
-                try
-                {
-                    Assembly.LoadFrom(file);
-                }
-                catch (Exception exception)
-                {
 #if ANDROID
-                    MelonLogger.Warning($"Could not preload Interop assembly '{Path.GetFileName(file)}': {exception}");
+            Core.BootMetric("support_module_init");
 #endif
-                }
-            }
+            Interface = interface_from;
+            var directory = MelonEnvironment.Il2CppAssembliesDirectory;
+            if (!Directory.Exists(directory))
+                throw new DirectoryNotFoundException($"Missing Interop assembly directory: {directory}");
+            var count = System.Linq.Enumerable.Count(Directory.EnumerateFiles(directory, "*.dll"));
+            MelonLogger.MsgDirect($"{count} Interop assemblies available on demand.");
 
             UnityMappers.RegisterMappers();
 #if !ANDROID
@@ -81,6 +75,7 @@ namespace MelonLoader.Support
             runtime.Start();
 
 #if ANDROID
+            Core.BootMetric("interop_load_done");
             // Il2CppInterop must inspect wrapper methods before Harmony calls GetMethodBody.
             PatchManager.ResolvePatcher -= ManagedMethodPatcher.TryResolve;
             PatchManager.ResolvePatcher -= NativeDetourMethodPatcher.TryResolve;

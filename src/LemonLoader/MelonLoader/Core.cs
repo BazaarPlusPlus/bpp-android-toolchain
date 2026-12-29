@@ -27,6 +27,21 @@ namespace MelonLoader
         internal static HarmonyLib.Harmony HarmonyInstance;
         internal static bool Is_ALPHA_PreRelease = false;
 
+#if ANDROID
+        internal static void BootMetric(string phase)
+        {
+            var now = Stopwatch.GetTimestamp();
+            if (Stopwatch.Frequency != 1_000_000_000 ||
+                !long.TryParse(Environment.GetEnvironmentVariable("LEMONLOADER_BOOT_T0_NS"), out var start) ||
+                start <= 0 || start > now)
+                return;
+
+            var elapsed = (now - start) * 1000.0 / Stopwatch.Frequency;
+            MelonLogger.MsgDirect(FormattableString.Invariant(
+                $"[BPP_BOOT_METRIC] phase={phase} mono_ns={now} elapsed_ms={elapsed:F2}"));
+        }
+#endif
+
         internal static int Initialize()
         {
             // The config should be set before running anything else due to static constructors depending on it
@@ -221,6 +236,9 @@ namespace MelonLoader
             MonoCoreEntrypoint.Init();
 #endif
 
+#if ANDROID
+            BootMetric("core_init_done");
+#endif
             return 0;
         }
 
@@ -244,6 +262,9 @@ namespace MelonLoader
                 
             MelonEvents.OnPreModsLoaded.Invoke();
             MelonFolderHandler.LoadMelons(MelonFolderHandler.ScanType.Mods);
+#if ANDROID
+            BootMetric("mods_loaded");
+#endif
 
             MelonEvents.OnPreSupportModule.Invoke();
             if (!SupportModule.Setup())
@@ -260,6 +281,9 @@ namespace MelonLoader
 #endif
 
             FinishApplicationStart();
+#if ANDROID
+            BootMetric("on_initialize_done");
+#endif
 
             return true;
         }
