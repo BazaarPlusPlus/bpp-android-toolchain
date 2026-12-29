@@ -23,7 +23,6 @@ internal static class InteropGenerationManifest
         var manifest = new
         {
             formatVersion = 1,
-            generatedAtUtc = DateTimeOffset.UtcNow,
             unityVersion,
             unityDependencies = new
             {

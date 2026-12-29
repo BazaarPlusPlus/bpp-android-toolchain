@@ -6,9 +6,9 @@ internal static class Utils
 {
     public static List<AssemblyDefinition> LoadAssembliesFrom(DirectoryInfo directoryInfo)
     {
-        var inputAssemblies = directoryInfo.EnumerateFiles("*.dll").Select(f => AssemblyDefinition.FromFile(
-            f.FullName)).ToList();
-
-        return inputAssemblies;
+        return directoryInfo.EnumerateFiles("*.dll")
+            .OrderBy(file => file.Name, StringComparer.Ordinal)
+            .Select(file => AssemblyDefinition.FromFile(file.FullName))
+            .ToList();
     }
 }

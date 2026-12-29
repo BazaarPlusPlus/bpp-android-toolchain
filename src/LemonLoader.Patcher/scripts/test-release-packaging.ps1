@@ -71,6 +71,12 @@ try {
         }
         if ($parts.Count -ne 2 -or $parts[0] -cne $first[$parts[1]].ToLowerInvariant()) { throw 'Archive checksum sidecar mismatch.' }
     }
+    & pwsh -NoProfile -File $package -Version v1.2.3 -Runtime linux-x64 -CliOnly
+    if ($LASTEXITCODE -ne 0 -or (Get-ChildItem $output -File).Count -ne 3 -or
+        (Get-FileHash (Join-Path $output 'LemonLoader.Patcher.CLI-linux-x64.tar.gz')).Hash -cne
+            $first['LemonLoader.Patcher.CLI-linux-x64.tar.gz']) {
+        throw 'CLI-only packaging must retain the CLI archive and just its checksums.'
+    }
     Write-Host 'PASS Windows/Linux cross-process release reproducibility, long paths, modes, timestamps and checksums.'
 } finally {
     Remove-TestFixture -Path $fixture

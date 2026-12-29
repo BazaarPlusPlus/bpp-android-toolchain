@@ -237,6 +237,7 @@ var outputExternalBase = outputDependency.ManifestModule!.TopLevelTypes
 Assert(outputExternalBase.GenericParameters.Count == 1,
     "Unstripping did not restore a generic type referenced by another Unity module.");
 
+DeterministicOutputTests.Run();
 TestRenamedReferences();
 TestCrossAssemblyDependencyChain();
 StringSpanTests.Run();

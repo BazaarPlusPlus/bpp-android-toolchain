@@ -10,6 +10,7 @@ public sealed record InteropRequest
     public string? UnityLibrariesPath { get; init; }
     public string? Cpp2IlPath { get; init; }
     public string? Il2CppInteropCliPath { get; init; }
+    public bool Offline { get; init; }
     internal PatchInputKind InputKind { get; init; }
 
     public InteropRequest NormalizeAndValidate()
@@ -36,8 +37,21 @@ public sealed record InteropRequest
             if (string.IsNullOrWhiteSpace(request.UnityVersion))
                 throw new ArgumentException("Generating from binary/metadata requires a Unity version.");
         }
-        foreach (var file in new[] { request.GameAssemblyPath, request.MetadataPath, request.Cpp2IlPath, request.Il2CppInteropCliPath }.OfType<string>())
+        foreach (var file in new[] { request.GameAssemblyPath, request.MetadataPath }.OfType<string>())
             RequestPaths.RequireFile(file, "Interop input/tool");
+        if (request.Cpp2IlPath is { } cpp2Il)
+            RequestPaths.RequireFile(cpp2Il, "--cpp2il executable");
+        if (request.Il2CppInteropCliPath is { } generatorPath)
+            RequestPaths.RequireFile(generatorPath, "--il2cppinterop-cli assembly");
+        if (request.Offline)
+        {
+            if (request.UnityLibrariesPath is null || request.Cpp2IlPath is null || request.Il2CppInteropCliPath is null)
+                throw new ArgumentException("--offline requires --unity-libraries, --cpp2il and --il2cppinterop-cli.");
+            if (new FileInfo(request.Cpp2IlPath).Length == 0 ||
+                (!OperatingSystem.IsWindows() && (File.GetUnixFileMode(request.Cpp2IlPath) &
+                    (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) == 0))
+                throw new ArgumentException($"--cpp2il requires an executable file at '{request.Cpp2IlPath}'.");
+        }
         if (request.Il2CppInteropCliPath is { } tool && !Path.GetExtension(tool).Equals(".dll", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("The Il2CppInterop CLI override must be a managed .dll file.");
         if (request.UnityLibrariesPath is { } unity && !Directory.Exists(unity))

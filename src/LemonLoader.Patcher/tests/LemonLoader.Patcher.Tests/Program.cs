@@ -30,6 +30,19 @@ if (args is ["--validate-release", var releaseArchive])
     return;
 }
 
+// Stand in for both local tools when the offline test launches this fixture.
+if (args is ["--game-path", ..])
+{
+    File.Copy(typeof(TestSupport).Assembly.Location, Path.Combine(args[Array.IndexOf(args, "--output-to") + 1], "Dummy.dll"));
+    return;
+}
+if (args is ["generate", ..])
+{
+    File.Copy(Path.Combine(args[Array.IndexOf(args, "--input") + 1], "Dummy.dll"),
+        Path.Combine(args[Array.IndexOf(args, "--output") + 1], "Game.dll"));
+    return;
+}
+
 if (args is ["--hold-output", var readyFile])
 {
     File.WriteAllText(readyFile, Environment.ProcessId.ToString());
@@ -61,6 +74,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Composable generation and injection workflows", WorkflowTests.RunAsync),
     ("Unity dependency cache repair", TestUnityDependencyCacheRepairAsync),
     ("Unity dependency source fallback", TestUnityDependencySourceFallbackAsync),
+    ("Offline Interop generation", OfflineInteropTests.RunAsync),
     ("Interop generator game assembly", TestInteropGeneratorGameAssemblyAsync),
     ("Interop generator override provenance", TestInteropGeneratorOverrideAsync),
     ("Application-owned tool cache", TestToolCachePathsAsync),
