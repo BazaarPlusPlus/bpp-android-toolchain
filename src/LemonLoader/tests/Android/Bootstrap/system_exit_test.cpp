@@ -59,7 +59,7 @@ jobject object_call(JNIEnv*, jobject receiver, jmethodID method, va_list args) {
     if (name == "getSystemService") return object(2);
     if (name == "getHistoricalProcessExitReasons") {
         const auto package = va_arg(args, jstring);
-        assert(*reinterpret_cast<std::u16string*>(package) == u"game");
+        assert(package == nullptr);
         assert(va_arg(args, jint) == 0 && va_arg(args, jint) == 8);
         ++requests;
         return object(list_id);
@@ -151,19 +151,21 @@ int main(int argc, char** argv) {
     table.GetStringChars = string_chars; table.ReleaseStringChars = release_chars; table.DeleteLocalRef = delete_local;
     JNIEnv env{&table};
     using namespace lemon::bootstrap;
-    runtime_paths.package_name = "game";
+    runtime_paths.package_name = "com.example.other";
     runtime_paths.base_directory = (root / "native").string();
     const auto reports = std::filesystem::path(runtime_paths.base_directory) / "MelonLoader/SystemExit";
     reset(); sdk = 26; recover_system_exit(&env);
     assert(requests == 0 && frames == popped && last_error.empty());
     std::cout << "PASS pre-API30 gating without newer class lookup\n";
-    reset(); exits = {{"game:service"}, {"game", 10}, Exit{}};
+    reset(); exits = {{"com.example.other", 5, 73, 3100}, {"game:service", 5, 81, 3200}, {"game", 10}, Exit{}};
     recover_system_exit(&env);
+    assert(requests == 1 && !std::filesystem::exists(reports / "3100-73") && !std::filesystem::exists(reports / "3200-81"));
     assert(read_file(reports / "2000-42/trace.pb") == trace && closes == 1 && frames == popped && last_error.empty());
     assert(read_file(reports / "2000-42/exit.txt").find("reason=5\nstatus=11") != std::string::npos);
     recover_system_exit(&env);
     assert(closes == 1 && frames == popped);
     std::cout << "PASS own-process abnormal exit, exact binary trace, close and repeat reuse\n";
+    runtime_paths.package_name = "game";
     reset(); runtime_paths.base_directory = (root / "multiple-history").string();
     exits = {{"game", 3, 43, 3000}, {"game", 5, 42, 2000}};
     recover_system_exit(&env);
