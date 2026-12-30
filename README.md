@@ -7,7 +7,7 @@ Both products read the repository's [VERSION](VERSION). For a version such as
 
 ## Build and test
 
-Use a clean checkout with Git, just, Bash, jq, tar, PowerShell 7.3+, git-cliff,
+Use a clean checkout with Git, just, Bash, jq, tar, Python 3, PowerShell 7.3+, git-cliff,
 the SDK in [global.json](src/LemonLoader/global.json) and the .NET 8 runtime.
 Install the JDK, SDK platform, build tools, NDK and CMake versions in
 [toolchain.lock.json](eng/toolchain.lock.json). Set `JAVA_HOME`,

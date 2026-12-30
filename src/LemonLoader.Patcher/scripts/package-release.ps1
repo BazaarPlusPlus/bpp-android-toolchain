@@ -130,10 +130,16 @@ function New-LinuxArchive([string]$SourceRoot, [string]$Destination) {
                     $relativePath = [IO.Path]::GetRelativePath(
                         $SourceRoot,
                         $path.FullName).Replace('\', '/')
-                    # PAX's generated extended-header name includes the packaging PID.
-                    $entry = [System.Formats.Tar.GnuTarEntry]::new(
-                        [System.Formats.Tar.TarEntryType]::RegularFile,
-                        $relativePath)
+                    # Some readers interpret GNU access times as USTAR path prefixes.
+                    # Use GNU long-name extensions only for names over the USTAR field limit.
+                    $type = [System.Formats.Tar.TarEntryType]::RegularFile
+                    if ([Text.Encoding]::UTF8.GetByteCount($relativePath) -le 100) {
+                        $entry = [System.Formats.Tar.UstarTarEntry]::new($type, $relativePath)
+                    } else {
+                        $entry = [System.Formats.Tar.GnuTarEntry]::new($type, $relativePath)
+                        $entry.AccessTime = $timestamp
+                        $entry.ChangeTime = $timestamp
+                    }
                     $entry.Mode = if ($executables.Contains($relativePath)) {
                         $executableMode
                     }
@@ -141,8 +147,6 @@ function New-LinuxArchive([string]$SourceRoot, [string]$Destination) {
                         $regularMode
                     }
                     $entry.ModificationTime = $timestamp
-                    $entry.AccessTime = $timestamp
-                    $entry.ChangeTime = $timestamp
                     $entry.Uid = 0
                     $entry.Gid = 0
                     $entry.UserName = "root"

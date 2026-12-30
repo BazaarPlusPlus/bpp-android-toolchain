@@ -55,8 +55,8 @@ try {
                 $entry.ModificationTime -ne [DateTimeOffset]::new(2020,1,1,0,0,0,[TimeSpan]::Zero)) {
                 throw "Unexpected Linux archive metadata: $($entry.Name)"
             }
-            if ($entry -isnot [System.Formats.Tar.GnuTarEntry] -or
-                $entry.AccessTime -ne $entry.ModificationTime -or $entry.ChangeTime -ne $entry.ModificationTime) {
+            if ($entry -is [System.Formats.Tar.GnuTarEntry] -and
+                ($entry.AccessTime -ne $entry.ModificationTime -or $entry.ChangeTime -ne $entry.ModificationTime)) {
                 throw "Linux entry has unstable access/change times: $($entry.Name)"
             }
         }
@@ -78,6 +78,15 @@ try {
         (Get-FileHash (Join-Path $output 'bpp-android-patcher-linux-x64.tar.gz')).Hash -cne
             $first['bpp-android-patcher-linux-x64.tar.gz']) {
         throw 'CLI-only packaging must retain the CLI archive and just its checksums.'
+    }
+    if (!$IsWindows) {
+        & python3 -c @'
+import sys, tarfile
+with tarfile.open(sys.argv[1]) as archive:
+    for name in ["LICENSE", "NOTICE", "LemonLoader.Patcher.CLI", "Tools/Il2CppInterop/Il2CppInterop.CLI.dll"]:
+        archive.getmember(name)
+'@ "$output/bpp-android-patcher-linux-x64.tar.gz"
+        if ($LASTEXITCODE) { throw 'External tar reader could not locate the release files.' }
     }
     $rejected = $false
     try { & $package -Version v1.2.4 -Runtime linux-x64 -CliOnly } catch {
