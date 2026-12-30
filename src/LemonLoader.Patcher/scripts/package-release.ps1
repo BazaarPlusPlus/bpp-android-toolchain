@@ -46,7 +46,7 @@ function Assert-PublishTree([string]$Path, [string]$RuntimeIdentifier, [string]$
         }
     }
     $bundledRelease = Get-ChildItem -LiteralPath $Path -Recurse -File -Force |
-        Where-Object Name -eq "LemonLoader-Android-arm64.zip" |
+        Where-Object Name -in @("bpp-android-loader-arm64.zip", "LemonLoader-Android-arm64.zip") |
         Select-Object -First 1
     if ($null -ne $bundledRelease) {
         throw "Patcher release must not contain '$($bundledRelease.FullName)'."

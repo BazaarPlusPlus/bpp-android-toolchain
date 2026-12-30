@@ -15,4 +15,7 @@
     <Compile Include="../../../MelonLoader/Utils/APKAssetManager.cs" Link="APKAssetManager.cs" />
     <ProjectReference Include="../../../Dependencies/JavaInterop/Java.Interop.csproj" />
   </ItemGroup>
+  <Target Name="BuildMacJvmShutdown" AfterTargets="Build" Condition="'$(NETCoreSdkRuntimeIdentifier)' == 'osx-arm64'">
+    <Exec Command="cc -dynamiclib destroy-vm.c -o &quot;$(TargetDir)libjni-shutdown.dylib&quot;" />
+  </Target>
 </Project>

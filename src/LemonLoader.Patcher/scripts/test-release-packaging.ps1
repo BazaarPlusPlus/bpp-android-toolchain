@@ -79,6 +79,19 @@ try {
             $first['bpp-android-patcher-linux-x64.tar.gz']) {
         throw 'CLI-only packaging must retain the CLI archive and just its checksums.'
     }
+    $rejected = $false
+    try { & $package -Version v1.2.4 -Runtime linux-x64 -CliOnly } catch {
+        $rejected = $_.Exception.Message.Contains('differs from VERSION')
+    }
+    if (!$rejected -or !(Test-Path "$output/bpp-android-patcher-linux-x64.tar.gz")) {
+        throw 'An inconsistent version must fail before changing the package.'
+    }
+    [IO.File]::WriteAllText("$product/Output/Releases/linux-x64/CLI/bpp-android-loader-arm64.zip", 'unexpected')
+    $rejected = $false
+    try { & $package -Runtime linux-x64 -CliOnly } catch {
+        $rejected = $_.Exception.Message.Contains('must not contain')
+    }
+    if (!$rejected) { throw 'Bundled Loader was accepted.' }
     Write-Host 'PASS Windows/Linux cross-process release reproducibility, long paths, modes, timestamps and checksums.'
 } finally {
     Remove-TestFixture -Path $fixture

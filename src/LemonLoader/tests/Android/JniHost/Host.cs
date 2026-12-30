@@ -16,6 +16,9 @@ internal static unsafe class Host
     [StructLayout(LayoutKind.Sequential)]
     private struct VmOption { public nint Text; public nint Extra; }
 
+    [DllImport("jni-shutdown", EntryPoint = "destroy_vm")]
+    private static extern int DestroyMacVm(nint vm, delegate* unmanaged<nint, int> destroy);
+
     public static int Main(string[] args)
     {
         if (args.Length != 2 || args[0] != "java-interop")
@@ -47,7 +50,10 @@ internal static unsafe class Host
         finally
         {
             var destroy = (delegate* unmanaged<nint, int>)(*(nint**)vm)[3];
-            if (destroy(vm) != 0) Console.Error.WriteLine("DestroyJavaVM failed.");
+            int status = OperatingSystem.IsMacOS() && RuntimeInformation.ProcessArchitecture == Architecture.Arm64
+                ? DestroyMacVm(vm, destroy)
+                : destroy(vm);
+            if (status != 0) throw new InvalidOperationException($"DestroyJavaVM: {status}");
             // The JVM cannot safely be unloaded from a live CLR process.
         }
     }

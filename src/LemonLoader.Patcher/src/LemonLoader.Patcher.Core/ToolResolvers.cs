@@ -102,9 +102,6 @@ internal static class Cpp2IlResolver
 
 internal static class ReleaseResolver
 {
-    internal const string LatestUrl =
-        "https://github.com/BazaarPlusPlus/bpp-android-toolchain/releases/latest/download/LemonLoader-runtime-android-arm64.zip";
-
     public static async Task<string> ResolveLatestAsync(
         string root,
         IProgress<PatcherMessage>? progress = null,

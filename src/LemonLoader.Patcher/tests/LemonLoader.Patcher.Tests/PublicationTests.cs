@@ -205,7 +205,7 @@ internal static class PublicationTests
 
             var cache = Path.Combine(root, "cache");
             Directory.CreateDirectory(cache);
-            var cached = Path.Combine(cache, RuntimeVariants.ArchiveName("android"));
+            var cached = Path.Combine(cache, "bpp-android-loader-arm64.zip");
             ZipFile.CreateFromDirectory(validRelease, cached);
             using (var zip = ZipFile.Open(cached, ZipArchiveMode.Update))
             {
@@ -239,6 +239,11 @@ internal static class PublicationTests
     {
         public int Requests;
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        { ++Requests; return Task.FromResult(ZipResponse(archive)); }
+        {
+            AssertEqual("https://github.com/BazaarPlusPlus/bpp-android-toolchain/releases/latest/download/bpp-android-loader-arm64.zip",
+                request.RequestUri!.AbsoluteUri);
+            ++Requests;
+            return Task.FromResult(ZipResponse(archive));
+        }
     }
 }

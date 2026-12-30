@@ -186,7 +186,7 @@ try {
 
             $bundledLemonRelease = @(Get-ChildItem `
                 -LiteralPath $runtimeStaging `
-                -Filter "LemonLoader-Android-arm64.zip" `
+                -Include "bpp-android-loader-arm64.zip", "LemonLoader-Android-arm64.zip" `
                 -File `
                 -Recurse `
                 -Force)
