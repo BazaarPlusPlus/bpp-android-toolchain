@@ -251,7 +251,7 @@
       "retrievalUrl": "https://github.com/MonoMod/MonoMod",
       "commit": "fc9bb8b89ca1fca83bf1b570e9026a6cf7cb9e5f",
       "originalTree": "b31c5ab0a9af6bd7c4007e89ca766a0b6f3fc845",
-      "importedTree": "d0b952a8ccd397eac59bf05cc8e223d14b633e60",
+      "importedTree": "08d49db8e929af1057b4cfb299f780aa389f928f",
       "verbatim": false,
       "license": "MIT",
       "licenseFiles": [
@@ -271,7 +271,7 @@
           "component": "MonoMod.Common"
         }
       ],
-      "notes": "importedTree includes the nested MonoMod.Common component in place of the submodule gitlink. MonoMod.UnitTest does not build without the pruned assembly."
+      "notes": "importedTree includes the nested MonoMod.Common component, with its changes, in place of the submodule gitlink. MonoMod.UnitTest does not build without the pruned assembly."
     },
     {
       "name": "MonoMod.Common",
@@ -281,13 +281,14 @@
       "retrievalUrl": "https://github.com/MonoMod/MonoMod.Common",
       "commit": "6aef45ff860e32c6a4d06b74ab42346b7f61e6f5",
       "originalTree": "1be28032a60192334fc1aa0e69cec876130d534b",
-      "importedTree": "1be28032a60192334fc1aa0e69cec876130d534b",
-      "verbatim": true,
+      "importedTree": "35b3feaa404da3a870a3095154494dd51c8ad691",
+      "verbatim": false,
       "license": "MIT",
       "licenseFiles": [
         "LICENSE"
       ],
-      "prunedPaths": []
+      "prunedPaths": [],
+      "notes": "importedTree includes the .NET 11.0.1 JIT interface update described in PATCHES.md."
     },
     {
       "name": "HarmonyX",

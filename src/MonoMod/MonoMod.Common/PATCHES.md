@@ -69,8 +69,10 @@ freed allocations with a sentinel before exercising fresh threads.
 
 Outer compilations use an ICorJitInfo forwarding vtable with allocMem interception
 to retain the hot code's executable and writable addresses. The interface has
-183 slots and allocMem index166 for the supported GUID; the allocation layouts
-come from runtime b85b9fbd264f's corjit.h. Nested compilations
+184 slots and allocMem index 167 for the supported GUID; the allocation layouts
+come from corjit.h of .NET 11.0.1. The GUID, both numbers and the layouts must
+change together. The toolchain's `runtime/coreclr/check-abi.sh` compares the GUID
+with the pinned runtime. Nested compilations
 forward directly without acquiring the pin-index lock. The pin index is read after
 compilation so a method pinned while compilation is in flight remains covered.
 Notifications for pinned methods patch the

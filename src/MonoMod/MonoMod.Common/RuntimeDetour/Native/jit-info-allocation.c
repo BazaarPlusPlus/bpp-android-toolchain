@@ -2,7 +2,7 @@
 #include <stddef.h>
 #include "jit-info-layout.h"
 
-// Exact interface layouts from runtime b85b9fbd264f, corjit.h.
+// Exact interface layouts from .NET 11.0.1, corjit.h.
 struct chunk {
     uint32_t alignment, size, flags;
     void *block, *block_rw;

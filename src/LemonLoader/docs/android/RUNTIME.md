@@ -30,6 +30,20 @@ The NDK bootstrap follows the upstream Android CoreCLR embedding model:
 The runtime is accepted only when it exports the CoreCLR host functions and does
 not expose a MonoVM identity. There is no fallback backend.
 
+## Precompiled code
+
+The runtime pack contains IL only. Release staging compiles the Loader assemblies
+and part of `System.Private.CoreLib.dll` with the crossgen2 released with the same
+runtime version, so their methods start as ReadyToRun code and are compiled again
+only when hot. CoreLib is limited to the methods in Microsoft's startup profile to
+bound the download size. Other framework assemblies and Development builds stay IL.
+
+The `readyToRun` entry of the toolchain lock pins the compiler, the profile and
+the image version. The runtime does not report an image it cannot use; it compiles
+those methods at run time instead. Staging therefore checks every image.
+Harmony patches replace a precompiled method like any other, but a caller
+in the same assembly may already contain an inlined copy.
+
 ## Private layout
 
 ```text

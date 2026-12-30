@@ -55,11 +55,11 @@ foreach ($profile in Get-RuntimeProfileSelection -Name $RuntimeProfile) {
                     try { $stream.Write($generated[$name], 0, $generated[$name].Length) } finally { $stream.Dispose() }
                     continue
                 }
-                $input = [IO.File]::OpenRead($files[$name])
+                $source = [IO.File]::OpenRead($files[$name])
                 try {
                     $stream = $entry.Open()
-                    try { $input.CopyTo($stream) } finally { $stream.Dispose() }
-                } finally { $input.Dispose() }
+                    try { $source.CopyTo($stream) } finally { $stream.Dispose() }
+                } finally { $source.Dispose() }
             }
         } finally { $archive.Dispose() }
         $hash = (Get-FileHash -LiteralPath $temporary -Algorithm SHA256).Hash.ToLowerInvariant()

@@ -11,7 +11,7 @@ namespace MonoMod.RuntimeDetour.Platforms {
     public
 #endif
     class DetourRuntimeNET110Platform : DetourRuntimeNETCorePlatform {
-        public static readonly Guid JitVersionGuid = new Guid("5a3e8dc8-83bf-47e5-b032-531dbd307dbe");
+        public static readonly Guid JitVersionGuid = new Guid("0d18a7df-af1f-4481-a72f-aa6cf8aa0a65");
 
         private readonly Dictionary<IntPtr, MethodBase> methods = new Dictionary<IntPtr, MethodBase>();
         private readonly object methodsLock = new object();

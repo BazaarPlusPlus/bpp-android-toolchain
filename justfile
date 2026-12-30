@@ -4,6 +4,8 @@ test: test-loader test-patcher
     pwsh -File eng/test-version.ps1
     pwsh -File eng/test-manifest.ps1
     bash runtime/coreclr/test-series.sh
+    bash runtime/coreclr/test-abi.sh
+    bash runtime/coreclr/test-package.sh
 
 test-loader:
     cd src/LemonLoader && pwsh -File scripts/setup-android-dependencies.ps1
@@ -37,6 +39,8 @@ build-patcher:
 
 check-coreclr-patches:
     bash runtime/coreclr/test-series.sh
+    bash runtime/coreclr/test-abi.sh
+    bash runtime/coreclr/test-package.sh
     bash runtime/coreclr/build-coreclr.sh --check-patches
 
 emit-manifest:

@@ -13,15 +13,24 @@
   },
   "coreclr": {
     "rid": "android-arm64",
-    "version": "11.0.0",
+    "version": "11.0.1",
     "tfm": "net11.0",
     "minimumApi": 26,
     "cryptoBackend": "android-jni",
-    "packUrl": "https://github.com/BazaarPlusPlus/bpp-android-toolchain/releases/download/coreclr-11.0.0/dotnet-runtime-11.0.0-android-arm64.zip",
-    "packSha256": "2be33982968584090242063ec0251aaf504b8f916ce3478127ce42e41b399ec4",
-    "packSourceRevision": "def004750b532f2e81d8b6ff91d19b4d5a3c1b79",
+    "packUrl": "https://github.com/BazaarPlusPlus/bpp-android-toolchain/releases/download/coreclr-11.0.1/dotnet-runtime-11.0.1-android-arm64.zip",
+    "packSha256": "08ecf3854050ddd46077a8c294cfd6ebb450dff4f619ccaa01a1b3d52db1fea4",
+    "packSourceRevision": "ee358105ac01d75539f3b08a5afd8230664af4ff",
     "upstreamRepo": "https://github.com/dotnet/runtime.git",
-    "upstreamCommit": "12e2dc84c3fec81acb741410c787f23d8c65e32d",
+    "upstreamCommit": "ee358105ac01d75539f3b08a5afd8230664af4ff",
     "patchesDir": "runtime/coreclr/patches"
+  },
+  "readyToRun": {
+    "version": "11.0.1",
+    "imageMajorVersion": 26,
+    "compilerSha256": {
+      "linux-x64": "8f5ba7647995328d26ba985d03941b9315bd32c6a3941a83ed52bd75e3f236ee",
+      "osx-arm64": "6d32fc8f1e51d46b60f16b535b5fbe3492c6c79d904ef89bd1475def930e1167"
+    },
+    "profileSha256": "1dff3d2fe49fbcfc298399eaee44dd4e7c19a47bebcdcfd701831f2cc30f5a71"
   }
 }
