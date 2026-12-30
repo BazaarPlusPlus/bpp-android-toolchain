@@ -96,6 +96,7 @@ function Assert-LoaderFiles {
 
 # Android CoreCLR 11.0.0-def004750b53. AssemblyRefs and used type forwards from
 # Loader, BPP e4c1e2bc Android/Updater/UserLibs, publisher 13659 and play 13670.
+# Framework AssemblyRefs were compared again for 11.0.1.
 # ImageSharp is retired. The Windows Steam lookup is compiled out on Android.
 # Unknown additions stay in the package until the next audit.
 $script:UnusedDotnetFrameworkFiles = @(

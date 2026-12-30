@@ -30,6 +30,7 @@ $repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "../.."
 . (Join-Path $PSScriptRoot "../common/AndroidDependencies.ps1")
 . (Join-Path $PSScriptRoot "../common/AndroidPayload.ps1")
 . (Join-Path $PSScriptRoot '../common/RuntimeProfiles.ps1')
+. (Join-Path $PSScriptRoot '../common/ReadyToRun.ps1')
 $profile = Get-RuntimeProfile -Name $RuntimeProfile
 $assetLayoutVersion = 9
 if ([string]::IsNullOrWhiteSpace($DotnetRuntimeVersion)) {
@@ -266,6 +267,22 @@ Copy-Item -LiteralPath $managedRuntimeEngine `
 if ($profile.rid -ceq 'android-arm64') {
     Remove-UnusedDotnetFrameworkFiles -FrameworkRoot $sharedRuntimeOutput
     Assert-DotnetFrameworkFiles -FrameworkRoot $sharedRuntimeOutput
+}
+
+if ($Configuration -eq "Release") {
+    # Precompiled assemblies load only on ARM64 Linux and Android. Consumers compile
+    # against these IL copies and load them in host tests; nothing installs them.
+    $referenceOutput = Join-Path $packageRoot "reference/net6"
+    New-Item -ItemType Directory -Force -Path $referenceOutput | Out-Null
+    Get-ChildItem -LiteralPath (Join-Path $melonOutput "net6") -Filter "*.dll" -File |
+        Copy-Item -Destination $referenceOutput
+
+    $readyToRun = Get-ReadyToRunSettings -RepositoryRoot $repositoryRoot
+    $readyToRunRoot = Join-Path $repositoryRoot "Output/ReadyToRun"
+    $readyToRunTools = Get-ReadyToRunTools -Settings $readyToRun -CacheRoot $readyToRunRoot
+    Invoke-ReadyToRunCompilation -FrameworkRoot $sharedRuntimeOutput -LoaderRoot $melonOutput `
+        -Compiler $readyToRunTools.Compiler -Profile $readyToRunTools.Profile `
+        -MajorVersion $readyToRun.imageMajorVersion -WorkRoot $readyToRunRoot
 }
 
 $runtimeConfigs = Get-ChildItem -LiteralPath $melonOutput `

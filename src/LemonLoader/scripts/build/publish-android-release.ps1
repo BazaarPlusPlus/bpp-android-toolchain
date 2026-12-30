@@ -37,7 +37,7 @@ if (Test-Path -LiteralPath $stagingArchivePath) {
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $payloadFiles = @(
-    foreach ($treeName in @("assets", "lib", "tools", "licenses")) {
+    foreach ($treeName in @("assets", "lib", "tools", "licenses", "reference")) {
         $tree = Join-Path $packageRoot $treeName
         if (Test-Path -LiteralPath $tree -PathType Container) {
             Get-ChildItem -LiteralPath $tree -Recurse -File

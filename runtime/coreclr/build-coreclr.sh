@@ -36,12 +36,15 @@ if [[ $mode == --check-patches ]]; then
     git -C "$src" config remote.origin.promisor true
     git -C "$src" config remote.origin.partialclonefilter blob:none
     git -C "$src" fetch --depth=1 --filter=blob:none origin "$commit"
-    awk '/^--- a\// { print "/" substr($2,3) }' "${series[@]}" |
-        git -C "$src" sparse-checkout set --no-cone --stdin
+    {
+        awk '/^--- a\// { print "/" substr($2,3) }' "${series[@]}"
+        printf '/src/coreclr/inc/%s\n' jiteeversionguid.h readytorun.h
+    } | git -C "$src" sparse-checkout set --no-cone --stdin
 else
     git -C "$src" fetch --depth=1 origin "$commit"
 fi
 git -C "$src" checkout -q --detach "$commit"
+bash "$root/runtime/coreclr/check-abi.sh" "$src"
 for patch in "${series[@]}"; do
     git -C "$src" apply --check "$patch"
     git -C "$src" apply "$patch"

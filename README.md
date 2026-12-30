@@ -23,7 +23,8 @@ just emit-manifest
 Use `just test-loader` or `just test-patcher` to run one suite.
 Linux runs the ELF host fixtures and both host detour probes. Apple Silicon skips the probes because macOS denies changes to executable page permissions. On macOS the managed, JVM, DEX and
 packaging checks run locally. Running the packaged Patcher requires Linux x64.
-Loader downloads the pinned CoreCLR ZIP and checks SHA-256 before extraction.
+Loader downloads the pinned CoreCLR ZIP and checks SHA-256 before extraction. A Release
+build also downloads the pinned ReadyToRun compiler and startup profile from nuget.org.
 
 ## Repository layout
 

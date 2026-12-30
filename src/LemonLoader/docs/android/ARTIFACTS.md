@@ -8,7 +8,7 @@ updates APK ZIP entries without a case-insensitive unpack/repack cycle.
 
 The tree below combines Release inputs and the final APK layout. The Release
 has no game Interop assemblies: a matching generated DLL set supplies `runtime/interop` content.
-`tools` and root license files are Release-side inputs, not copied APK assets.
+`reference`, `tools` and root license files are Release-side inputs, not copied APK assets.
 The Android profile is shown; Bionic differences follow below.
 
 ```text
@@ -34,6 +34,9 @@ assets/LemonLoader/
     UserLibs/
     UserData/
 
+reference/net6/
+  *.dll
+
 LICENSE.md
 NOTICE.txt
 licenses/dotnet-runtime/
@@ -51,6 +54,10 @@ licenses/MonoMod.Common/LICENSE
 `scripts/common/AndroidPayload.ps1`. Staging deletes known build output that Android does
 not load and then stops on any other difference, so a new managed dependency has to be
 added to that list.
+
+Release assemblies under `runtime/loader` are precompiled for ARM64 Linux and Android
+and other hosts reject them. `reference/net6` has IL copies of the `net6` assemblies
+for compiling Mods and for host tests. It is not installed on the device.
 
 The supported `libmain.so` is available after
 `scripts/build/build-android-ndk-bootstrap.ps1`.
