@@ -1,16 +1,10 @@
 function Get-AndroidDependencies {
     param(
         [string]$RepositoryRoot = [IO.Path]::GetFullPath(
-            (Join-Path $PSScriptRoot "..\.."))
+            (Join-Path $PSScriptRoot "../.."))
     )
 
-    $manifestPath = Join-Path $RepositoryRoot "eng\AndroidDependencies.props"
-    if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
-        throw "Android dependency manifest was not found at '$manifestPath'."
-    }
-
-    [xml]$manifest = Get-Content -LiteralPath $manifestPath -Raw
-    $properties = $manifest.Project.PropertyGroup
+    $properties = (Get-Content (Join-Path $RepositoryRoot '../../eng/toolchain.lock.json') -Raw | ConvertFrom-Json).android
     foreach ($name in @(
         "AndroidNdkRevision",
         "AndroidCMakeRevision",
@@ -35,11 +29,11 @@ function Get-LockedComponent {
         [string]$Name,
 
         [string]$RepositoryRoot = [IO.Path]::GetFullPath(
-            (Join-Path $PSScriptRoot "..\.."))
+            (Join-Path $PSScriptRoot "../.."))
     )
 
     $monorepoRoot = [IO.Path]::GetFullPath((Join-Path $RepositoryRoot '../..'))
-    $lockPath = Join-Path $monorepoRoot 'eng/components.lock.json'
+    $lockPath = Join-Path $monorepoRoot 'eng/provenance.lock.json'
     if (!(Test-Path -LiteralPath $lockPath -PathType Leaf)) {
         throw "Component lockfile was not found at '$lockPath'; build from a complete monorepo checkout."
     }
@@ -64,7 +58,7 @@ function Get-AndroidDependencySourceRoot {
     param(
         [Parameter(Mandatory)][string]$Name,
         [string]$RepositoryRoot = [IO.Path]::GetFullPath(
-            (Join-Path $PSScriptRoot "..\..")),
+            (Join-Path $PSScriptRoot "../..")),
         [string]$SourceRoot
     )
 
@@ -79,7 +73,7 @@ function Assert-AndroidDependencySource {
     param(
         [Parameter(Mandatory)][string]$Name,
         [string]$RepositoryRoot = [IO.Path]::GetFullPath(
-            (Join-Path $PSScriptRoot "..\..")),
+            (Join-Path $PSScriptRoot "../..")),
         [string]$SourceRoot,
         [switch]$AllowDirty
     )
@@ -97,7 +91,7 @@ function Assert-AndroidDependencySource {
     if (!$AllowDirty) {
         if (!$locked) {
             throw ("$Name source tree '$tree' does not match pinned tree '$($component.ImportedTree)'; " +
-                'update eng/components.lock.json with the source change, or use a development build.')
+                'update eng/provenance.lock.json with the source change, or use a development build.')
         }
         if ($changes.Count) { throw "$Name source '$path' has local changes:`n$($changes -join "`n")" }
     }

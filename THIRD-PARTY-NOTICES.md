@@ -2,7 +2,7 @@
 
 The root `LICENSE` (Apache-2.0) covers only files outside `src/` and `vendor/`.
 Everything listed here keeps its own license, and the license files in each
-component are authoritative. Exact revisions are in `eng/components.lock.json`.
+component are authoritative. Exact revisions are in `eng/provenance.lock.json`.
 
 ## Components
 

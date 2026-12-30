@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [string]$AndroidNdkRoot = $env:ANDROID_NDK_ROOT,
-    [ValidateSet('android', 'bionic')][string]$RuntimeProfile,
+    [ValidateSet('android')][string]$RuntimeProfile,
     [string]$CoreClrRuntimePackRoot,
     [string]$DobbySourceRoot,
     [string]$Il2CppInteropSourceRoot,
@@ -41,7 +41,7 @@ if ($HostTests) {
         throw 'HostTests requires -JvmLibrary pointing to the host JVM shared library.'
     }
     foreach ($project in @('Managed/AndroidManaged.Tests.csproj', 'GameInformation/GameInformation.Tests.csproj')) {
-        & dotnet run --project (Join-Path $repositoryRoot "tests/Android/$project") -c Release -p:Platform=x64
+        & dotnet run --project (Join-Path $repositoryRoot "tests/Android/$project") -c Release
         if ($LASTEXITCODE -ne 0) { throw "$project failed with exit code $LASTEXITCODE." }
     }
     & dotnet run --project (Join-Path $repositoryRoot 'tests/Android/JniHost/JniHost.csproj') -c Release -- java-interop $JvmLibrary
@@ -64,7 +64,7 @@ if (!$SkipAndroid) {
         throw 'Staged release does not match the selected verification profile/development mode.'
     }
     $releaseDirectory = if ($Development) { 'DevelopmentReleases' } else { 'Releases' }
-    $archive = Join-Path $repositoryRoot "Output/$releaseDirectory/LemonLoader-runtime-$($profile.name)-arm64.zip"
+    $archive = Join-Path $repositoryRoot "Output/$releaseDirectory/bpp-android-loader-arm64.zip"
     $firstHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
     & (Join-Path $PSScriptRoot 'build/publish-android-release.ps1') -Configuration Release
     if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -cne $firstHash) {

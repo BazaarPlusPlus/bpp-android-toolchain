@@ -1,7 +1,7 @@
 #requires -Version 7.0
 [CmdletBinding()]
 param(
-    [ValidateSet('android', 'bionic', 'all')]
+    [ValidateSet('android', 'all')]
     [string]$RuntimeProfile = 'all',
     [string]$OutputRoot,
     [string]$RuntimePackRoot,

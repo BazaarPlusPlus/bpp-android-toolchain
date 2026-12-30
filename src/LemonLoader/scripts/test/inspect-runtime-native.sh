@@ -2,8 +2,10 @@
 set -euo pipefail
 package=${1:?Pass the runtime nupkg or prepared pack path}
 rid=${2:?Pass the runtime RID}
-[[ $rid == android-arm64 || $rid == linux-bionic-arm64 ]]
-tools="${ANDROID_NDK_ROOT:-$HOME/.cache/lemonloader/android-ndk-r27d}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+[[ $rid == android-arm64 ]]
+host=linux-x86_64
+if [[ $(uname) == Darwin ]]; then host=darwin-x86_64; fi
+tools="${ANDROID_NDK_ROOT:?}/toolchains/llvm/prebuilt/$host/bin"
 scratch=$(mktemp -d "$(dirname "$package")/native-inspection.XXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
 # Extract only flat .so entry basenames, never archive-controlled paths.
@@ -47,6 +49,10 @@ for file in "$scratch"/*.so; do
     fi
     "$tools/llvm-readelf" -d "$file" | grep NEEDED || true
     "$tools/llvm-readelf" --notes "$file"
+    if [[ $(basename "$file") == libSystem.Security.Cryptography.Native.Android.so ]]; then
+        "$tools/llvm-nm" -D --defined-only "$file" > "$scratch/exports.txt"
+        grep -Eq '[[:space:]]AndroidCryptoNative_InitWithClassLoader$' "$scratch/exports.txt"
+    fi
     if [[ $(basename "$file") == libcoreclr.so ]]; then
         "$tools/llvm-nm" -D --defined-only "$file" > "$scratch/exports.txt"
         for symbol in coreclr_initialize coreclr_create_delegate coreclr_shutdown; do

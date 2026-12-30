@@ -12,15 +12,15 @@ param(
     [string]$DobbySourceRoot,
 
     [string]$ExpectedNdkRevision,
-    [ValidateSet('android','bionic')][string]$RuntimeProfile,
+    [ValidateSet('android')][string]$RuntimeProfile,
     [string]$CoreClrRuntimePackRoot,
     [switch]$AllowDirtyDependencies
 )
 
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot "..\common\AndroidToolchain.ps1")
-$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
-. (Join-Path $PSScriptRoot "..\common\AndroidDependencies.ps1")
+. (Join-Path $PSScriptRoot "../common/AndroidToolchain.ps1")
+$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "../.."))
+. (Join-Path $PSScriptRoot "../common/AndroidDependencies.ps1")
 $dependencies = Get-AndroidDependencies -RepositoryRoot $repositoryRoot
 . (Join-Path $PSScriptRoot '../common/RuntimeProfiles.ps1')
 $profile = Get-RuntimeProfile -Name $RuntimeProfile
@@ -80,10 +80,10 @@ if (-not (Test-Path -LiteralPath (Join-Path $dobbyRoot "CMakeLists.txt") -PathTy
     throw "Dobby source at '$dobbyRoot' does not contain CMakeLists.txt."
 }
 $sourceRoot = [System.IO.Path]::GetFullPath(
-    (Join-Path $repositoryRoot "MelonLoader.Bootstrap\Platforms\Android\Native"))
+    (Join-Path $repositoryRoot "MelonLoader.Bootstrap/Platforms/Android/Native"))
 $buildRoot = [System.IO.Path]::GetFullPath(
-    (Join-Path $repositoryRoot "Output\NativeBuild\$Configuration\android-arm64"))
-$outputRoot = Join-Path $repositoryRoot "Output\$Configuration\linux-bionic-arm64"
+    (Join-Path $repositoryRoot "Output/NativeBuild/$Configuration/android-arm64"))
+$outputRoot = Join-Path $repositoryRoot "Output/$Configuration/linux-bionic-arm64"
 
 $cryptoDex = ''
 $cryptoHash = $null
@@ -120,7 +120,7 @@ if (Test-Path -LiteralPath $cmakeCache -PathType Leaf) {
     }
     if ($cachedSourceRoot -cne $sourceRoot) {
         $expectedBuildRoot = [System.IO.Path]::GetFullPath(
-            (Join-Path $repositoryRoot "Output\NativeBuild\$Configuration\android-arm64"))
+            (Join-Path $repositoryRoot "Output/NativeBuild/$Configuration/android-arm64"))
         if ($buildRoot -cne $expectedBuildRoot) {
             throw "Refusing to clean an unexpected native build directory: '$buildRoot'."
         }

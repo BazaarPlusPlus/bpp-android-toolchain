@@ -1,6 +1,5 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)]
     [ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+(?:[-.][A-Za-z0-9.-]+)?$')]
     [string]$Version,
 
@@ -16,8 +15,11 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 Add-Type -AssemblyName System.Formats.Tar
 
 $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
-$releaseRoot = Join-Path $repositoryRoot "Output\Releases"
-$packageBase = Join-Path $repositoryRoot "Output\Packages"
+$expected = 'v' + (Get-Content (Join-Path $repositoryRoot '../../VERSION') -Raw).Trim()
+if ($Version -and $Version -cne $expected) { throw 'Package version differs from VERSION.' }
+$Version = $expected
+$releaseRoot = Join-Path $repositoryRoot "Output/Releases"
+$packageBase = Join-Path $repositoryRoot "Output/Packages"
 $packageRoot = Join-Path $packageBase $Version
 
 . (Join-Path $PSScriptRoot 'common/Paths.ps1')
@@ -218,7 +220,7 @@ try {
             Assert-Zip -Path $asset -RuntimeIdentifier $runtimeIdentifier -Application $application
         }
         else {
-            $asset = Join-Path $packageRoot "LemonLoader.Patcher.$application-linux-x64.tar.gz"
+            $asset = Join-Path $packageRoot $(if ($application -eq 'CLI') { 'bpp-android-patcher-linux-x64.tar.gz' } else { 'LemonLoader.Patcher.GUI-linux-x64.tar.gz' })
             New-LinuxArchive -SourceRoot $runtimeRoot -Destination $asset
             $archiveEntries = @(Read-LinuxArchive -Path $asset)
             $entries = @($archiveEntries | ForEach-Object Name)

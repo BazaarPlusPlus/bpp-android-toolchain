@@ -10,7 +10,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot "..\common\AndroidToolchain.ps1")
+. (Join-Path $PSScriptRoot "../common/AndroidToolchain.ps1")
 
 if (-not (Test-Path -LiteralPath $LibraryPath)) {
     throw "Android bootstrap was not found at '$LibraryPath'."

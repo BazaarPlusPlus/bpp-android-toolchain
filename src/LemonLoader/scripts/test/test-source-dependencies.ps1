@@ -62,7 +62,7 @@ try {
         [ordered]@{ name = 'MonoMod'; path = 'src/MonoMod'; commit = $upstreamCommit; originalTree = $originalTree
             importedTree = (& git -C $monorepo rev-parse 'HEAD:src/MonoMod').Trim() }
     ) }
-    $lockPath = Join-Path $monorepo 'eng/components.lock.json'
+    $lockPath = Join-Path $monorepo 'eng/provenance.lock.json'
     Write-Fixture $lockPath ($lock | ConvertTo-Json -Depth 5)
     [void](Commit-Fixture $monorepo)
 
@@ -92,7 +92,7 @@ try {
 
     # A committed source change needs a matching lockfile update, also on a pull request branch.
     $changedCommit = Commit-Fixture $monorepo
-    Assert-Rejected { Assert-AndroidDependencySource -Name Dobby -RepositoryRoot $product } 'update eng/components.lock.json'
+    Assert-Rejected { Assert-AndroidDependencySource -Name Dobby -RepositoryRoot $product } 'update eng/provenance.lock.json'
     $development = Assert-AndroidDependencySource -Name Dobby -RepositoryRoot $product -AllowDirty
     Assert-Equal $true $development.Dirty
     Assert-Equal $changedCommit $development.Revision
@@ -106,17 +106,14 @@ try {
     [void][IO.Directory]::CreateDirectory($origin)
     Invoke-FixtureGit $origin @('init', '--quiet')
     $first = Commit-Fixture $origin @('--allow-empty')
-    $archive = Commit-Fixture $origin @('--allow-empty', '--amend', '-m', 'archive')
     $second = Commit-Fixture $origin @('--allow-empty', '-m', 'second')
-    $runtimeConfig = Get-Content -LiteralPath (Join-Path $repositoryRoot 'eng/runtime-profiles.json') -Raw | ConvertFrom-Json
-    $runtimeConfig.profiles.android.revision = $first
-    $runtimeConfig.profiles.bionic.revision = $first
-    $runtimeConfig.archiveRevision = $archive
-    $runtimeConfig.repositoryUrl = 'https://invalid.example/never-fetch'
-    Write-Fixture (Join-Path $product 'eng/runtime-profiles.json') ($runtimeConfig | ConvertTo-Json -Depth 5)
+    $runtimeConfig = Get-Content -LiteralPath (Join-Path $repositoryRoot '../../eng/toolchain.lock.json') -Raw | ConvertFrom-Json
+    $runtimeConfig.coreclr.upstreamCommit = $first
+    $runtimeConfig.coreclr.upstreamRepo = 'https://invalid.example/never-fetch'
+    Write-Fixture (Join-Path $product '../../eng/toolchain.lock.json') ($runtimeConfig | ConvertTo-Json -Depth 5)
     $profile = Get-RuntimeProfile -RepositoryRoot $product -Name android
     $runtime = Join-Path $monorepo 'src/dotnet-runtime'
-    $runtimeCache = [IO.Path]::GetFullPath((Join-Path $product ".dependencies/dotnet-runtime/$archive"))
+    $runtimeCache = [IO.Path]::GetFullPath((Join-Path $product ".dependencies/dotnet-runtime/$first"))
     Assert-Equal $runtimeCache (Get-RuntimeSourceRoot -Profile $profile -RepositoryRoot $product)
     $fixtureScripts = Join-Path $product 'scripts'
     [void][IO.Directory]::CreateDirectory((Join-Path $fixtureScripts 'common'))
@@ -124,9 +121,8 @@ try {
     foreach ($helper in @('AndroidDependencies.ps1', 'RuntimeProfiles.ps1')) {
         Copy-Item -LiteralPath (Join-Path $repositoryRoot "scripts/common/$helper") -Destination (Join-Path $fixtureScripts 'common')
     }
-    # Setup checks out the archive commit; the original revision is accepted as equivalent.
-    Initialize-AndroidSourceCheckout -Path $runtime -Url $origin -Revision $archive, $first
-    foreach ($revision in @($archive, $first)) {
+    Initialize-AndroidSourceCheckout -Path $runtime -Url $origin -Revision $first
+    foreach ($revision in @($first)) {
         Invoke-FixtureGit $runtime @('fetch', '--quiet', $origin, $revision)
         Invoke-FixtureGit $runtime @('checkout', '--quiet', '--detach', $revision)
         Assert-Equal ([IO.Path]::GetFullPath($runtime)) (Get-RuntimeSourceRoot -Profile $profile -RepositoryRoot $product)
@@ -141,19 +137,19 @@ try {
     Assert-Equal $runtime (Get-RuntimeSourceRoot -Profile $profile -RepositoryRoot $product -SourceRoot $runtime)
     Assert-Rejected { & (Join-Path $fixtureScripts 'setup-runtime.ps1') -SourceRoot $runtime } 'does not match pinned revision'
     Assert-Equal $second ((& git -C $runtime rev-parse HEAD).Trim())
-    Initialize-AndroidSourceCheckout -Path $runtimeCache -Url $origin -Revision $archive
-    & (Join-Path $fixtureScripts 'setup-runtime.ps1') -RuntimeProfile bionic
+    Initialize-AndroidSourceCheckout -Path $runtimeCache -Url $origin -Revision $first
+    & (Join-Path $fixtureScripts 'setup-runtime.ps1') -RuntimeProfile android
     $invalid = Join-Path $product '.dependencies/invalid'
     Assert-Rejected { Initialize-AndroidSourceCheckout -Path $invalid -Url $origin -Revision ('0' * 40) }
     if ((Test-Path -LiteralPath $invalid) -or @(Get-ChildItem -Path (Join-Path (Split-Path $invalid) '.staging-*') -ErrorAction SilentlyContinue).Count) {
         throw 'Failed setup published or left staging output.'
     }
-    Assert-Rejected { & (Join-Path $fixtureScripts 'setup-runtime.ps1') -RuntimeProfile bionic -Pack } 'No published runtime pack'
-    $runtimeConfig.repositoryUrl = 'http://invalid.example/insecure'
-    Write-Fixture (Join-Path $product 'eng/runtime-profiles.json') ($runtimeConfig | ConvertTo-Json -Depth 5)
+    Assert-Rejected { & (Join-Path $fixtureScripts 'setup-runtime.ps1') -RuntimeProfile bionic -Pack } 'ValidateSet'
+    $runtimeConfig.coreclr.upstreamRepo = 'http://invalid.example/insecure'
+    Write-Fixture (Join-Path $product '../../eng/toolchain.lock.json') ($runtimeConfig | ConvertTo-Json -Depth 5)
     Assert-Rejected { Get-RuntimeRepositoryUrl -RepositoryRoot $product } 'absolute HTTPS URL'
     $global:LASTEXITCODE = 0
-    Write-Host 'PASS runtime source: archive and original revisions, conflicting siblings, isolated caches, explicit roots and non-mutating setup'
+    Write-Host 'PASS runtime source: upstream revision, conflicting siblings, isolated caches, explicit roots and non-mutating setup'
 } finally {
     Remove-TestFixture -Path $fixture
 }

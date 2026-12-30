@@ -1,10 +1,11 @@
 <Project>
-	<Import Project="eng/AndroidDependencies.props" />
 	<!--
 		Project
 	-->
     <PropertyGroup>
-        <Version>0.7.4</Version>
+        <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../VERSION').Trim())</Version>
+    <AssemblyVersion>$(Version).0</AssemblyVersion>
+    <InformationalVersion>$(Version)</InformationalVersion>
         <AppHostVersion>10.0.8</AppHostVersion>
 		
         <BootstrapTarget>net10.0</BootstrapTarget>

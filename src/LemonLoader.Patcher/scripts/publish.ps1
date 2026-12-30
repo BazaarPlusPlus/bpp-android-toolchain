@@ -16,23 +16,23 @@ param(
 $ErrorActionPreference = "Stop"
 
 $repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
-$releaseRoot = Join-Path $repositoryRoot "Output\Releases"
-$publishTempRoot = Join-Path $repositoryRoot "Output\PublishTemp"
+$releaseRoot = Join-Path $repositoryRoot "Output/Releases"
+$publishTempRoot = Join-Path $repositoryRoot "Output/PublishTemp"
 [void][IO.Directory]::CreateDirectory($releaseRoot)
 . (Join-Path $PSScriptRoot 'common/Dependencies.ps1')
 $dependency = Get-InteropDependency -RepositoryRoot $repositoryRoot -SourceRoot $Il2CppInteropSourceRoot
 $Il2CppInteropSourceRoot = $dependency.SourceRoot
-$interopProject = Join-Path $Il2CppInteropSourceRoot "Il2CppInterop.CLI\Il2CppInterop.CLI.csproj"
+$interopProject = Join-Path $Il2CppInteropSourceRoot "Il2CppInterop.CLI/Il2CppInterop.CLI.csproj"
 $interopLicense = Join-Path $Il2CppInteropSourceRoot "LICENSE"
 $projects = @(
     [pscustomobject]@{
         Name = "CLI"
-        Path = Join-Path $repositoryRoot "src\LemonLoader.Patcher.CLI\LemonLoader.Patcher.CLI.csproj"
+        Path = Join-Path $repositoryRoot "src/LemonLoader.Patcher.CLI/LemonLoader.Patcher.CLI.csproj"
         SingleFile = $true
     },
     [pscustomobject]@{
         Name = "GUI"
-        Path = Join-Path $repositoryRoot "src\LemonLoader.Patcher.GUI\LemonLoader.Patcher.GUI.csproj"
+        Path = Join-Path $repositoryRoot "src/LemonLoader.Patcher.GUI/LemonLoader.Patcher.GUI.csproj"
         SingleFile = $true
     }
 )
@@ -63,7 +63,7 @@ function Assert-NoRunningPublishedProcess {
     }
 }
 
-$patcherChanges = @(& git -C $repositoryRoot status --short -- . ../../eng/components.lock.json)
+$patcherChanges = @(& git -C $repositoryRoot status --short -- . ../../VERSION ../../eng/provenance.lock.json)
 if ($LASTEXITCODE -ne 0) {
     throw "Could not inspect the Patcher source state."
 }
@@ -115,6 +115,8 @@ try {
     [ordered]@{
         formatVersion = 1
         revision = $dependency.Revision
+        patcherVersion = (Get-Content (Join-Path $repositoryRoot '../../VERSION') -Raw).Trim()
+        patcherCommit = $dependency.PatcherRevision
         upstream = "https://github.com/BepInEx/Il2CppInterop.git"
         upstreamCommit = "81a6f78c8b653e0da4a3420ac4cd00819e8b6292"
     } | ConvertTo-Json | Set-Content `
@@ -145,7 +147,7 @@ try {
 
         try {
             foreach ($project in $projects) {
-                $publishOutput = Join-Path $runtimeWorkRoot "build\$($project.Name)"
+                $publishOutput = Join-Path $runtimeWorkRoot "build/$($project.Name)"
                 dotnet publish $project.Path `
                     --configuration $Configuration `
                     --runtime $runtimeIdentifier `
@@ -166,7 +168,7 @@ try {
                 if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
                     throw "Published executable is missing at '$executable'."
                 }
-                $bundledToolDirectory = Join-Path $applicationRoot "Tools\Il2CppInterop"
+                $bundledToolDirectory = Join-Path $applicationRoot "Tools/Il2CppInterop"
                 New-Item -ItemType Directory -Force -Path $bundledToolDirectory | Out-Null
                 Get-ChildItem -LiteralPath $toolOutput -Force |
                     Copy-Item -Destination $bundledToolDirectory -Recurse -Force

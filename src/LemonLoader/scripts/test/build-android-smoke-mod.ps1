@@ -10,13 +10,13 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
+$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "../.."))
 if ([string]::IsNullOrWhiteSpace($MelonLoaderAssemblyPath)) {
     $MelonLoaderAssemblyPath = Join-Path $repositoryRoot `
-        "Output\$Configuration\linux-bionic-arm64\MelonLoader\net6\MelonLoader.dll"
+        "Output/$Configuration/linux-bionic-arm64/MelonLoader/net6/MelonLoader.dll"
 }
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
-    $OutputPath = Join-Path $repositoryRoot "Output\AndroidSmokeMod\$Configuration"
+    $OutputPath = Join-Path $repositoryRoot "Output/AndroidSmokeMod/$Configuration"
 }
 
 $loaderAssembly = [System.IO.Path]::GetFullPath($MelonLoaderAssemblyPath)
@@ -25,7 +25,7 @@ if (-not (Test-Path -LiteralPath $loaderAssembly -PathType Leaf)) {
     throw "Build the Android managed host before the smoke Mod. Missing '$loaderAssembly'."
 }
 
-$project = Join-Path $repositoryRoot "tests\Android\SmokeMod\AndroidSmokeMod.csproj"
+$project = Join-Path $repositoryRoot "tests/Android/SmokeMod/AndroidSmokeMod.csproj"
 dotnet build $project `
     --configuration $Configuration `
     --output $outputDirectory `

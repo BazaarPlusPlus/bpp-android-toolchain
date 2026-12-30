@@ -26,7 +26,7 @@ table. New project boundaries need independently useful responsibilities.
 
 Dependency fixes belong in the vendored source directory. Its PATCHES.md records
 upstream base, root cause, validation and removal condition; update the component's
-tree hash in `eng/components.lock.json` at the monorepo root in the same change.
+tree hash in `eng/provenance.lock.json` at the monorepo root in the same change.
 Never repair compatibility by rewriting compiled dependencies.
 
 ## Design and code style

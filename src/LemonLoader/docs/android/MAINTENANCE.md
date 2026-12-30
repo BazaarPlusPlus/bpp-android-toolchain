@@ -20,7 +20,7 @@ Do not mix a major upstream rebase with a runtime or payload-format migration.
 
 | Dependency | Maintained form |
 | --- | --- |
-| Android NDK | Exact r27d revision in `eng/AndroidDependencies.props` |
+| Android NDK | Exact r27d revision in `eng/toolchain.lock.json` |
 | Dobby | Vendored source built by the bootstrap CMake graph |
 | plthook | Unmodified vendored source with commit provenance |
 | Il2CppInterop | Vendored source; Runtime/HarmonySupport and CLI built from it |
@@ -38,7 +38,7 @@ the exact hashes for a particular artifact.
 2. Keep each root-cause fix and its regression in one reviewable commit.
 3. Update the component's `PATCHES.md` and removal condition.
 4. Build and test the component independently.
-5. Update its entry in `eng/components.lock.json` at the monorepo root.
+5. Update its entry in `eng/provenance.lock.json` at the monorepo root.
 6. Run the consumer probe and its normal release validation.
 
 Do not compensate for a source incompatibility with a post-build IL or byte
@@ -48,7 +48,7 @@ patch in LemonLoader or the Patcher.
 
 The runtime repository has a separate lifecycle because a complete Android
 CoreCLR build is expensive. Both active .NET 11 profiles use one reviewed
-upstream `main` commit from `eng/runtime-profiles.json`. Build Android ARM64 and
+upstream `main` commit from `eng/toolchain.lock.json`. Build Android ARM64 and
 Linux Bionic ARM64 from the same checkout with separate intermediates.
 CoreCLR 10 recovery is retired; do not select its historical branch for new builds.
 

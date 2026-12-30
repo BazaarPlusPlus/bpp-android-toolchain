@@ -10,21 +10,21 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
+$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "../.."))
 $decodedRoot = [System.IO.Path]::GetFullPath($DecodedApkPath)
 if (-not (Test-Path -LiteralPath $decodedRoot -PathType Container)) {
     throw "The decoded APK directory was not found at '$decodedRoot'."
 }
 
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
-    $OutputPath = Join-Path $repositoryRoot "Output\InteropInput"
+    $OutputPath = Join-Path $repositoryRoot "Output/InteropInput"
 }
 $destination = [System.IO.Path]::GetFullPath($OutputPath)
 
-$il2CppSource = Join-Path $decodedRoot "lib\arm64-v8a\libil2cpp.so"
+$il2CppSource = Join-Path $decodedRoot "lib/arm64-v8a/libil2cpp.so"
 $metadataSource = Join-Path $decodedRoot `
-    "assets\bin\Data\Managed\Metadata\global-metadata.dat"
-$globalManagersSource = Join-Path $decodedRoot "assets\bin\Data\globalgamemanagers"
+    "assets/bin/Data/Managed/Metadata/global-metadata.dat"
+$globalManagersSource = Join-Path $decodedRoot "assets/bin/Data/globalgamemanagers"
 
 if (-not (Test-Path -LiteralPath $il2CppSource)) {
     throw "ARM64 libil2cpp.so was not found at '$il2CppSource'."

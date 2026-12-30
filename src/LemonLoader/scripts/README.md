@@ -11,11 +11,9 @@ to [Building](../docs/android/BUILDING.md), [Runtime development](../docs/androi
 | Entry | Purpose |
 | --- | --- |
 | setup-android-dependencies.ps1 | Verify vendored sources against the component lockfile; JavaInteropOnly limits it to Java.Interop |
-| build.ps1 | Build Android, Bionic or both; explicit development/source/pack inputs |
+| build.ps1 | Build Android ARM64; explicit development/source/pack inputs |
 | verify.ps1 | Script/source/Interop checks, optional desktop/selected Android build and repack |
 | setup-runtime.ps1 | Prepare exact runtime source without switching existing checkouts; Pack downloads the pinned runtime pack instead |
-| build-runtime.ps1 | Explicit serialized runtime source build or read-only Plan |
-| build/prepare-android-coreclr-toolchain.ps1 | Prepare hash-verified isolated WSL SDK/JDK tools |
 | build/prepare-runtime-pack.ps1 | Normalize verified nupkg and selected crypto inputs |
 | build/import-runtime-pack.ps1 | Validate/import an already normalized pack |
 | build/package-runtime.ps1 | Deterministically package validated packs |
@@ -33,12 +31,10 @@ These are callable for a targeted rebuild; build.ps1 owns normal orchestration.
 | build/build-android-managed.ps1 | Managed host/support and source-built dependencies |
 | build/build-android-callbacks.ps1 | javac/d8 callback helper embedded in managed Loader |
 | build/stage-android-package.ps1 | Assemble and validate the game-independent payload |
-| build/publish-android-release.ps1 | Archive an existing stage; refresh the default alias |
+| build/publish-android-release.ps1 | Archive an existing stage; write the SHA-256 sidecar |
 | build/verify-android-bootstrap.ps1 | Check a bootstrap's ELF/exports/build ID |
 
-build/build-runtime.sh, prepare-android-coreclr-toolchain.sh and
-build-android-coreclr-crypto-loader.sh are internal backends of their PowerShell
-owners. common/* defines helpers only. No backend owns APK signing/installation.
+The [CoreCLR build](../../../runtime/coreclr) uses build-android-coreclr-crypto-loader.sh to produce the DEX. common/* defines helpers only. No backend owns APK signing/installation.
 
 ## Interop and explicit device work
 
@@ -65,7 +61,6 @@ uninstalling, app-data clearing or signing changes.
 | --- | --- |
 | test/test-scripts.ps1 | PowerShell/Bash syntax and cleanup/profile/publication/orchestration helpers |
 | test/test-source-dependencies.ps1 | Lockfile tree checks, runtime source selection and setup preservation |
-| test/test-runtime-source-build.ps1 | WSL launcher, output/source protection and failures using fixtures |
 | test/test-runtime-profiles.ps1 | Pack/embedded-byte contracts; optional actual-pack reproducibility |
 | test/test-runtime-preparation.ps1 | Synthetic nupkg import, failure cleanup and existing-pack preservation |
 | test/test-interop-deployment.ps1 | Offline ADB boundary: plain DLLs, backup, hashes and rollback |

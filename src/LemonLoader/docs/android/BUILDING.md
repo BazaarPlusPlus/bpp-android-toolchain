@@ -14,11 +14,11 @@ Unless a block says otherwise, run commands from the Loader directory
 | Android NDK | r27d (`27.3.13750724`) |
 | Target | Android API 26+, `arm64-v8a` |
 
-Exact tool and dependency versions are defined in `eng/AndroidDependencies.props`;
-source commits and tree hashes in `eng/components.lock.json` at the monorepo root.
+Exact tool and dependency versions are defined in `eng/toolchain.lock.json`;
+source commits and tree hashes in `eng/provenance.lock.json` at the monorepo root.
 Scripts read those files; revision hashes are not duplicated in command defaults.
 Runtime selection lives in
-`eng/runtime-profiles.json`: product SDK, Android Loader TFM (`net10.0`) and embedded
+`eng/toolchain.lock.json`: product SDK, Android Loader TFM (`net10.0`) and embedded
 runtime (.NET 11) are different inputs, not conflicting version requirements.
 
 ## Source dependencies
@@ -40,10 +40,7 @@ pull request branch, therefore needs the new tree hash in the lockfile:
 git rev-parse HEAD:src/<component>
 ```
 
-Loader's own tree is not checked; it is the product being built. Assemblies are
-stamped with the locked component commits rather than the monorepo HEAD, so an
-unrelated commit does not change release binaries. After Loader source diverges
-from its locked commit, that stamp names the import base, not the exact source.
+Loader assemblies use the toolchain commit. Vendored dependencies retain their upstream revision stamps.
 
 `Il2CppInterop.*` 1.5.1-ci.845 packages restore from `vendor/nupkgs`; all other
 packages come from nuget.org.
@@ -54,7 +51,7 @@ separate checkout of the same source. For Java.Interop, pass the
 `external/Java.Interop` directory of a dotnet/android checkout.
 Managed builds compile the callback helper into an embedded DEX resource with
 `ANDROID_SDK_ROOT` and `JAVA_HOME`. Compiler/build-tools versions come from
-`eng/AndroidDependencies.props`; different JDK vendors may use the same pinned
+`eng/toolchain.lock.json`; different JDK vendors may use the same pinned
 compiler version. The helper targets Java 8 bytecode and API 26. Each build uses
 fresh staging and replaces the embedded DEX only after compilation succeeds;
 old output classes never enter the DEX. It is not a separate
@@ -71,9 +68,8 @@ pwsh -NoProfile -File scripts/setup-runtime.ps1 -Pack
 ```
 
 This fetches the release asset pinned by URL and SHA-256 in
-`eng/runtime-profiles.json`, validates it and installs it where builds look for
+`eng/toolchain.lock.json`, validates it and installs it where builds look for
 it. An existing valid pack is reused; `-PackRoot` selects another directory.
-There is no published Bionic pack.
 
 Runtime preparation, import, development packaging and source compilation belong
 to [Runtime development](RUNTIME-DEVELOPMENT.md). They are separate from product
@@ -89,7 +85,6 @@ runtime-provenance.json
 pack-files.json
 LICENSE.TXT
 THIRD-PARTY-NOTICES.TXT
-licenses/OpenSSL/LICENSE.txt  # Bionic only
 ```
 
 ## Release build
@@ -109,18 +104,12 @@ The final files are:
 
 ```text
 Output/Release/linux-bionic-arm64/package/
-Output/Releases/LemonLoader-runtime-android-arm64.zip
-Output/Releases/LemonLoader-runtime-bionic-arm64.zip
-Output/Releases/LemonLoader-Android-arm64.zip
+Output/Releases/bpp-android-loader-arm64.zip
+Output/Releases/bpp-android-loader-arm64.zip.sha256
 ```
 
-Select `-RuntimeProfile android` (default) or `-RuntimeProfile bionic`. Each build
-produces only its selected variant; the default also refreshes the alias.
-The historical staging folder name does not identify the runtime RID. Build
-variants sequentially because they share staging.
+The historical staging directory uses the managed build RID. CoreCLR uses `android-arm64`.
 
-The product entry accepts `-RuntimeProfile android|bionic|all` without a
-parent repository or Patcher checkout. Use `all` only with per-profile pack caches.
 For local dependency edits, pass `-Development` (alias `-AllowDirtyDependencies`)
 to isolate packages under `Output/DevelopmentReleases`. It relaxes source selection, not content or ABI
 validation; those outputs must not be uploaded as formal release assets.

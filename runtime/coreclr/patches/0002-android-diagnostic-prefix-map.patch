@@ -1,0 +1,18 @@
+diff --git a/eng/native/configurecompiler.cmake b/eng/native/configurecompiler.cmake
+index bc5fcb1733acb7..125f873e574d6e 100644
+--- a/eng/native/configurecompiler.cmake
++++ b/eng/native/configurecompiler.cmake
+@@ -1,5 +1,13 @@
+ include(${CMAKE_CURRENT_LIST_DIR}/configuretools.cmake)
+ 
++if(CMAKE_SYSTEM_NAME STREQUAL "Android")
++    # Preserve diagnostic filenames without embedding the build machine's paths.
++    get_filename_component(runtime_source_root "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
++    add_compile_options("-ffile-prefix-map=${runtime_source_root}=/src/runtime"
++                        "-ffile-prefix-map=${CMAKE_BINARY_DIR}=/src/runtime/artifacts"
++                        "-fdebug-compilation-dir=/src/runtime")
++endif()
++
+ # Set initial flags for each configuration
+ 
+ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)

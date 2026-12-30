@@ -5,7 +5,9 @@ $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $fixture = Join-Path $repositoryRoot "Output/Tests/ReleasePackaging/$([Guid]::NewGuid().ToString('N'))"
 . (Join-Path $PSScriptRoot 'common/TestFixtures.ps1')
 try {
-    $product = Join-Path $fixture 'Product'
+    [void][IO.Directory]::CreateDirectory($fixture)
+    [IO.File]::WriteAllText((Join-Path $fixture 'VERSION'), "1.2.3`n")
+    $product = Join-Path $fixture 'src/Product'
     $scripts = Join-Path $product 'scripts'
     [void][IO.Directory]::CreateDirectory((Join-Path $scripts 'common'))
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'package-release.ps1') -Destination $scripts
@@ -40,7 +42,7 @@ try {
         }
     }
     foreach ($application in @('GUI','CLI')) {
-    $input = [IO.File]::OpenRead((Join-Path $output "LemonLoader.Patcher.$application-linux-x64.tar.gz"))
+    $input = [IO.File]::OpenRead((Join-Path $output $(if ($application -eq 'CLI') { 'bpp-android-patcher-linux-x64.tar.gz' } else { 'LemonLoader.Patcher.GUI-linux-x64.tar.gz' })))
     $gzip = [IO.Compression.GZipStream]::new($input,[IO.Compression.CompressionMode]::Decompress)
     $reader = [System.Formats.Tar.TarReader]::new($gzip)
     try {
@@ -73,8 +75,8 @@ try {
     }
     & pwsh -NoProfile -File $package -Version v1.2.3 -Runtime linux-x64 -CliOnly
     if ($LASTEXITCODE -ne 0 -or (Get-ChildItem $output -File).Count -ne 3 -or
-        (Get-FileHash (Join-Path $output 'LemonLoader.Patcher.CLI-linux-x64.tar.gz')).Hash -cne
-            $first['LemonLoader.Patcher.CLI-linux-x64.tar.gz']) {
+        (Get-FileHash (Join-Path $output 'bpp-android-patcher-linux-x64.tar.gz')).Hash -cne
+            $first['bpp-android-patcher-linux-x64.tar.gz']) {
         throw 'CLI-only packaging must retain the CLI archive and just its checksums.'
     }
     Write-Host 'PASS Windows/Linux cross-process release reproducibility, long paths, modes, timestamps and checksums.'

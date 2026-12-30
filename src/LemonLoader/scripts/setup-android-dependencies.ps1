@@ -3,7 +3,7 @@ param([switch]$JavaInteropOnly)
 
 $ErrorActionPreference = "Stop"
 $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
-. (Join-Path $PSScriptRoot "common\AndroidDependencies.ps1")
+. (Join-Path $PSScriptRoot "common/AndroidDependencies.ps1")
 
 # Sources are vendored in the monorepo; this only verifies them against its lockfile.
 $names = if ($JavaInteropOnly) { @('Java.Interop') } else {

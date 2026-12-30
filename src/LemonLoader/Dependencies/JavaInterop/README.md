@@ -1,7 +1,7 @@
 # Java.Interop source build
 
 The monorepo vendors dotnet/android's `external/Java.Interop` in `src/Java.Interop`.
-The build checks its Git tree against `eng/components.lock.json` and never changes
+The build checks its Git tree against `eng/provenance.lock.json` and never changes
 it. Pass JavaInteropSourceRoot to product build scripts for an explicit directory.
 
 This project compiles upstream managed files and runs its JNI environment

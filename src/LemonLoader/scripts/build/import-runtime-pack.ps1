@@ -1,8 +1,7 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('android','bionic')][string]$RuntimeProfile,
+    [Parameter(Mandatory)][ValidateSet('android')][string]$RuntimeProfile,
     [Parameter(Mandatory)][string]$SourceRoot,
-    [string]$OpenSslLicense,
     [string]$Destination,
     [switch]$Development
 )
@@ -22,9 +21,6 @@ if ($provenance.sourceRevision -notmatch '^[0-9a-f]{40}$' -or
     $provenance.engineSha256 -cne (Get-FileHash -LiteralPath (Join-Path $source 'native/libcoreclr.so')).Hash.ToLowerInvariant()) {
     throw 'Source runtime identity does not match the reviewed profile.'
 }
-if ($profile.cryptoBackend -eq 'openssl' -and !(Test-Path -LiteralPath $OpenSslLicense -PathType Leaf)) {
-    throw 'The OpenSSL source license must be supplied.'
-}
 $staging = "$destination.import-$([Guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Force -Path $staging | Out-Null
 try {
@@ -35,10 +31,6 @@ try {
     # only the runtime-pack contract; validate these values before committing it.
     Get-PublicRuntimeProvenance -Provenance $provenance -Profile $profile -Development:$Development |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $staging 'runtime-provenance.json')
-    if ($profile.cryptoBackend -eq 'openssl') {
-        New-Item -ItemType Directory -Force -Path (Join-Path $staging 'licenses/OpenSSL') | Out-Null
-        Copy-Item -LiteralPath $OpenSslLicense -Destination (Join-Path $staging 'licenses/OpenSSL/LICENSE.txt')
-    }
     @(Get-ChildItem -LiteralPath $staging -Recurse -File | Sort-Object FullName | ForEach-Object {
         @{path=[IO.Path]::GetRelativePath($staging,$_.FullName).Replace('\','/');sha256=(Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant()}
     }) | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $staging 'pack-files.json')

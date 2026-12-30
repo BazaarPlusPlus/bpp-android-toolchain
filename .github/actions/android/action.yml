@@ -1,0 +1,22 @@
+name: Android build tools
+description: Install the JDK and SDK components from the toolchain lock
+runs:
+  using: composite
+  steps:
+    - uses: android-actions/setup-android@v4
+    - id: pins
+      shell: bash
+      run: |
+        jq -r '.android | to_entries[] | "\(.key)=\(.value)"' eng/toolchain.lock.json >> "$GITHUB_OUTPUT"
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: ${{ steps.pins.outputs.AndroidJavaCompilerVersion }}
+    - shell: bash
+      run: |
+        sdkmanager "ndk;${{ steps.pins.outputs.AndroidNdkRevision }}" \
+          "cmake;${{ steps.pins.outputs.AndroidCMakeRevision }}" \
+          "platforms;android-${{ steps.pins.outputs.AndroidSdkPlatform }}" \
+          "build-tools;${{ steps.pins.outputs.AndroidBuildToolsRevision }}"
+        echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/${{ steps.pins.outputs.AndroidNdkRevision }}" >> "$GITHUB_ENV"
+        echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"

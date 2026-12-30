@@ -22,9 +22,9 @@ if (-not (Test-Path -LiteralPath $unstrippedAssembly -PathType Leaf)) {
 
 $nugetRoot = $env:NUGET_PACKAGES
 if ([string]::IsNullOrWhiteSpace($nugetRoot)) {
-    $nugetRoot = Join-Path $HOME ".nuget\packages"
+    $nugetRoot = Join-Path $HOME ".nuget/packages"
 }
-$cecilPath = Join-Path $nugetRoot "mono.cecil\0.11.6\lib\netstandard2.0\Mono.Cecil.dll"
+$cecilPath = Join-Path $nugetRoot "mono.cecil/0.11.6/lib/netstandard2.0/Mono.Cecil.dll"
 if (-not (Test-Path -LiteralPath $cecilPath -PathType Leaf)) {
     throw "Mono.Cecil was not found at '$cecilPath'. Restore the Patcher projects first."
 }

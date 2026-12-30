@@ -6,7 +6,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-$pins = ([xml](Get-Content -LiteralPath (Join-Path $root 'eng/AndroidDependencies.props') -Raw)).Project.PropertyGroup
+$pins = (Get-Content (Join-Path $root '../../eng/toolchain.lock.json') -Raw | ConvertFrom-Json).android
 if (!$AndroidSdkRoot) { $AndroidSdkRoot = $env:ANDROID_HOME }
 if (!$AndroidSdkRoot) { throw 'Set ANDROID_SDK_ROOT to build Android callback support.' }
 $executable = if ($IsWindows) { '.exe' } else { '' }
