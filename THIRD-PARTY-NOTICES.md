@@ -1,6 +1,6 @@
 # Third-party notices
 
-The root `LICENSE` (Apache-2.0) covers only files outside `src/` and `vendor/`.
+The root `LICENSE` (Apache-2.0) covers only files outside `src/`.
 Everything listed here keeps its own license, and the license files in each
 component are authoritative. Exact revisions are in `eng/provenance.lock.json`.
 
@@ -22,12 +22,10 @@ component are authoritative. Exact revisions are in `eng/provenance.lock.json`.
 
 | Code | Location | License |
 |---|---|---|
-| plthook (Kubo Takehiro) | `src/LemonLoader/MelonLoader.Bootstrap/Platforms/Android/Native/third_party/plthook`; prebuilt desktop libraries in `src/LemonLoader/MelonLoader.Bootstrap/Deps` | BSD-2-Clause |
-| Dobby, prebuilt desktop libraries | `src/LemonLoader/MelonLoader.Bootstrap/Deps` | Apache-2.0 |
+| plthook (Kubo Takehiro) | `src/LemonLoader/MelonLoader.Bootstrap/Platforms/Android/Native/third_party/plthook` | BSD-2-Clause |
 | SharpZipLib | `src/LemonLoader/MelonLoader/BackwardsCompatibility/ICSharpCode/SharpZipLib` | MIT |
 | TinyJSON | `src/LemonLoader/MelonLoader/BackwardsCompatibility/TinyJSON` | MIT |
 | Semver | `src/LemonLoader/MelonLoader/Semver` | MIT |
-| mgGif | `src/LemonLoader/Dependencies/MelonStartScreen/mgGif` | MIT |
 | TypeNameHelper (.NET Foundation) | `src/HarmonyX/Harmony/Tools/TypeNameHelper.cs` | Apache-2.0 |
 | LLVM `clear_cache` | `src/Dobby/source/Backend/UserMode/ExecMemory/clear-cache-tool-all.c` | Apache-2.0 WITH LLVM-exception |
 
@@ -35,13 +33,3 @@ component are authoritative. Exact revisions are in `eng/provenance.lock.json`.
 `src/Il2CppInterop/Il2CppInterop.Runtime/Libs` contain compile-time reference
 assemblies inherited unchanged from upstream. They are interop proxies generated
 by Il2CppInterop, not the original Unity or Mono assemblies.
-
-## Mirrored packages
-
-`vendor/nupkgs` contains unmodified copies of `Il2CppInterop.Common`,
-`Il2CppInterop.Generator`, `Il2CppInterop.HarmonySupport` and
-`Il2CppInterop.Runtime`, version 1.5.1-ci.845, from `nuget.bepinex.dev`. They are
-licensed under LGPL-3.0-only. The corresponding source is
-[BepInEx/Il2CppInterop@f03c8f4](https://github.com/BepInEx/Il2CppInterop/tree/f03c8f4ae507d47ea814f3d11d1ec6b0391c1576).
-[src/Il2CppInterop/LICENSE](src/Il2CppInterop/LICENSE) contains the LGPL and the
-GNU GPL version 3 text it incorporates.

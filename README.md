@@ -30,9 +30,8 @@ Loader downloads the pinned CoreCLR ZIP and checks SHA-256 before extraction.
 | Path | Contents |
 | --- | --- |
 | [src/LemonLoader](src/LemonLoader) | Android bootstrap, managed Loader, staging and package verification |
-| [src/LemonLoader.Patcher](src/LemonLoader.Patcher) | Patcher Core, CLI, GUI and packaging |
+| [src/LemonLoader.Patcher](src/LemonLoader.Patcher) | Patcher Core, CLI and packaging |
 | [src](src) | Vendored Dobby, HarmonyX, Il2CppInterop, Java.Interop and MonoMod sources |
-| [vendor/nupkgs](vendor/nupkgs) | Imported NuGet inputs |
 | [eng/provenance.lock.json](eng/provenance.lock.json) | Upstream origins, source trees, licenses, pruning and package identities |
 | [runtime/coreclr](runtime/coreclr) | Pinned upstream build and ordered Android patches |
 

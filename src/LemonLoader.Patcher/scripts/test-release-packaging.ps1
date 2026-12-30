@@ -12,21 +12,15 @@ try {
     [void][IO.Directory]::CreateDirectory((Join-Path $scripts 'common'))
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'package-release.ps1') -Destination $scripts
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'common/Paths.ps1') -Destination (Join-Path $scripts 'common')
-    foreach ($rid in @('win-x64','linux-x64')) {
-        $suffix = if ($rid -eq 'win-x64') { '.exe' } else { '' }
-      foreach ($application in @('GUI','CLI')) {
-        foreach ($name in @('LICENSE','NOTICE',"LemonLoader.Patcher.$application$suffix",
-            'Tools/Il2CppInterop/Il2CppInterop.CLI.dll',
-            'Tools/Il2CppInterop/lemonloader-il2cppinterop.json',
-            (('long-path-' * 12) + '/fixture.dat'))) {
-            $path = Join-Path $product "Output/Releases/$rid/$application/$name"
-            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path))
-            [IO.File]::WriteAllText($path,'synthetic-release-input')
-            [IO.File]::SetLastWriteTimeUtc($path,[DateTime]::new(2020,1,1,0,0,0,[DateTimeKind]::Utc))
-        }
-      }
+    foreach ($name in @('LICENSE','NOTICE',"LemonLoader.Patcher.CLI",
+        'Tools/Il2CppInterop/Il2CppInterop.CLI.dll',
+        'Tools/Il2CppInterop/lemonloader-il2cppinterop.json',
+        (('long-path-' * 12) + '/fixture.dat'))) {
+        $path = Join-Path $product "Output/Releases/linux-x64/CLI/$name"
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path))
+        [IO.File]::WriteAllText($path,'synthetic-release-input')
+        [IO.File]::SetLastWriteTimeUtc($path,[DateTime]::new(2020,1,1,0,0,0,[DateTimeKind]::Utc))
     }
-    [void][IO.Directory]::CreateDirectory((Join-Path $product 'Output/Releases/win-x64/CLI/Tools/empty/nested'))
     $package = Join-Path $scripts 'package-release.ps1'
     $output = Join-Path $product 'Output/Packages/v1.2.3'
     & pwsh -NoProfile -File $package -Version v1.2.3
@@ -41,15 +35,14 @@ try {
             throw "Release repack changed '$($file.Name)' for identical inputs; fixture=$fixture"
         }
     }
-    foreach ($application in @('GUI','CLI')) {
-    $input = [IO.File]::OpenRead((Join-Path $output $(if ($application -eq 'CLI') { 'bpp-android-patcher-linux-x64.tar.gz' } else { 'LemonLoader.Patcher.GUI-linux-x64.tar.gz' })))
+    $input = [IO.File]::OpenRead((Join-Path $output 'bpp-android-patcher-linux-x64.tar.gz'))
     $gzip = [IO.Compression.GZipStream]::new($input,[IO.Compression.CompressionMode]::Decompress)
     $reader = [System.Formats.Tar.TarReader]::new($gzip)
     try {
         $entries = @()
         while ($null -ne ($entry = $reader.GetNextEntry())) {
             $entries += $entry.Name
-            $executable = $entry.Name -eq "LemonLoader.Patcher.$application"
+            $executable = $entry.Name -eq "LemonLoader.Patcher.CLI"
             $mode = if ($executable) { 493 } else { 420 }
             if ([int]$entry.Mode -ne $mode -or $entry.Uid -ne 0 -or $entry.Gid -ne 0 -or
                 $entry.ModificationTime -ne [DateTimeOffset]::new(2020,1,1,0,0,0,[TimeSpan]::Zero)) {
@@ -61,11 +54,10 @@ try {
             }
         }
         if ($entries.Count -ne 6 -or @($entries | Where-Object Length -gt 100).Count -ne 1) { throw 'Archive lost a fixture or long path.' }
-        if (@($entries | Where-Object { $_ -match '^(CLI|GUI)/' }).Count) { throw 'Archive must have its executable at root.' }
+        if (@($entries | Where-Object { $_ -match '^CLI/' }).Count) { throw 'Archive must have its executable at root.' }
     } finally { $reader.Dispose(); $gzip.Dispose(); $input.Dispose() }
-    }
     $sidecar = [IO.File]::ReadAllLines((Join-Path $output 'SHA256SUMS.txt'))
-    if ($sidecar.Count -ne 4) { throw 'All four archive checksums are required.' }
+    if ($sidecar.Count -ne 1) { throw 'Expected only the Linux CLI checksum.' }
     foreach ($line in $sidecar) {
         $parts = $line -split '  ',2
         if ([IO.File]::ReadAllText((Join-Path $output "$($parts[1]).sha256")) -cne "$line`n") {
@@ -73,23 +65,16 @@ try {
         }
         if ($parts.Count -ne 2 -or $parts[0] -cne $first[$parts[1]].ToLowerInvariant()) { throw 'Archive checksum sidecar mismatch.' }
     }
-    & pwsh -NoProfile -File $package -Version v1.2.3 -Runtime linux-x64 -CliOnly
-    if ($LASTEXITCODE -ne 0 -or (Get-ChildItem $output -File).Count -ne 3 -or
-        (Get-FileHash (Join-Path $output 'bpp-android-patcher-linux-x64.tar.gz')).Hash -cne
-            $first['bpp-android-patcher-linux-x64.tar.gz']) {
-        throw 'CLI-only packaging must retain the CLI archive and just its checksums.'
-    }
-    if (!$IsWindows) {
-        & python3 -c @'
+    if ((Get-ChildItem $output -File).Count -ne 3) { throw 'Expected one archive and two checksums.' }
+    & python3 -c @'
 import sys, tarfile
 with tarfile.open(sys.argv[1]) as archive:
     for name in ["LICENSE", "NOTICE", "LemonLoader.Patcher.CLI", "Tools/Il2CppInterop/Il2CppInterop.CLI.dll"]:
         archive.getmember(name)
 '@ "$output/bpp-android-patcher-linux-x64.tar.gz"
-        if ($LASTEXITCODE) { throw 'External tar reader could not locate the release files.' }
-    }
+    if ($LASTEXITCODE) { throw 'External tar reader could not locate the release files.' }
     $rejected = $false
-    try { & $package -Version v1.2.4 -Runtime linux-x64 -CliOnly } catch {
+    try { & $package -Version v1.2.4 } catch {
         $rejected = $_.Exception.Message.Contains('differs from VERSION')
     }
     if (!$rejected -or !(Test-Path "$output/bpp-android-patcher-linux-x64.tar.gz")) {
@@ -97,11 +82,11 @@ with tarfile.open(sys.argv[1]) as archive:
     }
     [IO.File]::WriteAllText("$product/Output/Releases/linux-x64/CLI/bpp-android-loader-arm64.zip", 'unexpected')
     $rejected = $false
-    try { & $package -Runtime linux-x64 -CliOnly } catch {
+    try { & $package } catch {
         $rejected = $_.Exception.Message.Contains('must not contain')
     }
     if (!$rejected) { throw 'Bundled Loader was accepted.' }
-    Write-Host 'PASS Windows/Linux cross-process release reproducibility, long paths, modes, timestamps and checksums.'
+    Write-Host 'PASS Linux cross-process release reproducibility, long paths, modes, timestamps and checksums.'
 } finally {
     Remove-TestFixture -Path $fixture
 }

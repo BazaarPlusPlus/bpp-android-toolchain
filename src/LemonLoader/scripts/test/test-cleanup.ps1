@@ -58,7 +58,7 @@ try {
     [IO.Directory]::Move((Join-Path $product 'Output/Release'), (Join-Path $product 'Output/RetainedRepositoryFixture'))
     [void][IO.Directory]::CreateDirectory($protected)
     [IO.File]::WriteAllText((Join-Path $protected 'keep'), 'protected')
-    $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+    $linkType = 'SymbolicLink'
     # A link inside a selected tree must reject the whole cleanup before any deletion.
     $selected = Join-Path $product 'Output/Release'
     [void][IO.Directory]::CreateDirectory($selected)

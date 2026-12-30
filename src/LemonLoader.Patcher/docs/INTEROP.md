@@ -10,7 +10,7 @@ header. APK and directory inputs use the same order; unreadable/unsupported head
 fall through to the next source. Only bounded header fields are read, directly
 from the input, without copying game assets or decompressing Bundle blocks.
 There is no whole-file version-string scan or libunity.so scan. Modified/stripped
-headers and unknown formats require --unity-version (Unity version in GUI).
+headers and unknown formats require --unity-version.
 
 ```powershell
 ./LemonLoader.Patcher.CLI.exe generate-interop game.apk --output GeneratedInterop `

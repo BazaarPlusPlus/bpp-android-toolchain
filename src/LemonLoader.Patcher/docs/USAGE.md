@@ -1,11 +1,7 @@
 # Patching games
 
-Packages require .NET 10. Windows executable: ./LemonLoader.Patcher.CLI.exe;
-Linux: ./LemonLoader.Patcher.CLI. Use `patch --help` for the complete option
-contract. The separately packaged GUI exposes the same Core pipeline, with
-LemonLoader.Patcher.GUI.exe (Windows) or LemonLoader.Patcher.GUI (Linux) at archive root.
-GUI managed dependencies are bundled into its executable; adjacent native graphics
-libraries and Tools/Il2CppInterop remain required. Move the whole extracted directory.
+The Linux x64 CLI requires .NET 10. Keep `Tools/Il2CppInterop` beside the executable.
+Run `./LemonLoader.Patcher.CLI patch --help` for the complete option list.
 
 ## Inputs
 
@@ -22,8 +18,8 @@ Directory mode preserves existing raw DEX/apktool source and does not require
 primary DEX files to be present.
 
 ```powershell
-./LemonLoader.Patcher.CLI.exe patch game.apk --output game-lemonloader.apk
-./LemonLoader.Patcher.CLI.exe patch UnpackedGame --release Loader.zip
+./LemonLoader.Patcher.CLI patch game.apk --output game-lemonloader.apk
+./LemonLoader.Patcher.CLI patch UnpackedGame --release Loader.zip
 ```
 
 Use generate-interop to export DLLs without modifying a game, inject --interop
@@ -31,8 +27,7 @@ to use existing DLLs without generation, or process-apk to align/sign only.
 patch --interop also skips generation. Injection needs no Patcher Interop manifest;
 DLLs must match the exact game. Generation-only accepts APK/directory or explicit
 binary + metadata + Unity version, without requiring the libmain startup layout.
-See [stage commands and script replacements](WORKFLOW.md). GUI's Tasks operation
-selector exposes these workflows and hides unrelated inputs.
+See [stage commands and script replacements](WORKFLOW.md).
 
 Patcher does not bundle a Loader archive. An omitted --release resolves the
 selected latest Loader distribution. Fully offline work requires a local Release,
@@ -40,7 +35,7 @@ Unity references and the verified Cpp2IL tool already cached or explicitly suppl
 Cpp2IL, Unity references and Loader downloads stay in `.tools` beside the Patcher
 executable, independent of game/output paths and the current working directory.
 The Patcher directory must be writable for downloads; it does not fall back to
-creating caches beside games. Separate GUI/CLI installations own separate caches.
+creating caches beside games.
 Valid cached Releases are reused offline; remove the runtime ZIP from that
 directory to request a newer download. Invalid caches are validated and replaced
 automatically. Existing output-adjacent `.tools` directories are no longer read or
@@ -54,7 +49,7 @@ The deployment directory mirrors the runtime MelonLoader root. Standard
 Mods/Plugins/UserLibs/UserData names are case-sensitive on Android.
 
 ```powershell
-./LemonLoader.Patcher.CLI.exe patch game.apk --output game-lemonloader.apk `
+./LemonLoader.Patcher.CLI patch game.apk --output game-lemonloader.apk `
     --deployment Deployment --profile production `
     --policy "UserData/Example/defaults.cfg=upgrade"
 ```
@@ -87,7 +82,7 @@ output publication.
 ```powershell
 $env:LEMONLOADER_KEYSTORE_PASSWORD = "<store-password>"
 $env:LEMONLOADER_KEY_PASSWORD = "<key-password>"
-./LemonLoader.Patcher.CLI.exe patch game.apk --output game-lemonloader.apk `
+./LemonLoader.Patcher.CLI patch game.apk --output game-lemonloader.apk `
     --align --keystore signing.jks --key-alias release
 ```
 
@@ -98,7 +93,7 @@ Maintain the existing application/signing identity for replacement updates.
 ## Results
 
 Progress/tool output goes to stderr as plain text, with terminal control sequences
-removed. GUI display, copying and saving use the same plain tool output.
+removed.
 Successful APK patch writes output, sha256
 and, when generation ran, unity-version lines to stdout. Directory mode reports its modified input path
 and omits sha256. Exit codes: 0 success, 1 execution failure, 2 invalid usage,

@@ -18,7 +18,7 @@ its maintained command. Read nested instructions for files you touch, not every 
 | --- | --- |
 | MelonLoader/ | Managed host and public Mod interfaces; Android-specific code in Android/ |
 | MelonLoader.Bootstrap/Platforms/Android/Native/ | Native Android loading, extraction and hosting |
-| Dependencies/SupportModules/, UnityUtilities/ | Unity/IL2CPP integration; preserve upstream boundaries |
+| Dependencies/SupportModules/ | Unity/IL2CPP integration; preserve upstream boundaries |
 | Dependencies/JavaInterop/ | Source-built upstream Java.Interop integration |
 | eng/, global.json | Toolchain pins and runtime profile selection |
 | ../../eng/components.lock.json | Commits and tree hashes of the vendored sources |
@@ -39,7 +39,6 @@ and runtime-pack prerequisites are in [Building](docs/android/BUILDING.md).
 | Script/helper change | `pwsh -NoProfile -File scripts/test/test-scripts.ps1` |
 | Managed Android behavior | `dotnet run --project tests/Android/Managed/AndroidManaged.Tests.csproj` |
 | One Android profile build | `pwsh -NoProfile -File scripts/build.ps1 -RuntimeProfile android` |
-| Bionic profile build | Use the same build entry with `-RuntimeProfile bionic` |
 | Broader product verification | `scripts/verify.ps1`; select scope using [Testing](docs/android/TESTING.md) |
 | Cleanup preview | `pwsh -NoProfile -File scripts/clean.ps1 -WhatIf` |
 

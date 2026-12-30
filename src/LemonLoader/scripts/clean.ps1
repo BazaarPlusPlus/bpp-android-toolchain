@@ -12,7 +12,7 @@ if ($AllOutputs) {
 $paths = @(
     foreach ($name in $outputNames) { Join-Path $repositoryRoot "Output/$name" }
     foreach ($name in @('MelonLoader', 'MelonLoader.Bootstrap', 'MelonLoader.NativeHost',
-        'Dependencies', 'PortablePdbToMdb', 'UnityUtilities', 'build', 'tests')) {
+        'Dependencies', 'build', 'tests')) {
         Get-GeneratedBuildDirectory -Root (Join-Path $repositoryRoot $name)
     }
     foreach ($name in @('Dependencies/SupportModules/Il2Cpp/Output', 'MelonLoader.Bootstrap/Output',

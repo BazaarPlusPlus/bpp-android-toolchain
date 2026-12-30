@@ -9,11 +9,11 @@ $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $pins = (Get-Content (Join-Path $root '../../eng/toolchain.lock.json') -Raw | ConvertFrom-Json).android
 if (!$AndroidSdkRoot) { $AndroidSdkRoot = $env:ANDROID_HOME }
 if (!$AndroidSdkRoot) { throw 'Set ANDROID_SDK_ROOT to build Android callback support.' }
-$executable = if ($IsWindows) { '.exe' } else { '' }
+
 if (!$JavaHome) { throw 'Set JAVA_HOME to the pinned JDK to build Android callback support.' }
 $JavaHome = [IO.Path]::GetFullPath($JavaHome)
-$javac = Join-Path $JavaHome "bin/javac$executable"
-$java = Join-Path $JavaHome "bin/java$executable"
+$javac = Join-Path $JavaHome "bin/javac"
+$java = Join-Path $JavaHome "bin/java"
 $compilerVersion = (& $javac -version 2>&1 | Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or $compilerVersion -cne "javac $($pins.AndroidJavaCompilerVersion)") {
     throw "Expected javac $($pins.AndroidJavaCompilerVersion), got '$compilerVersion'."

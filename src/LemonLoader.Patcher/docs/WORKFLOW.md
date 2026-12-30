@@ -135,8 +135,7 @@ byte changes invalidate signatures. Your chosen device workflow owns installatio
 ## Composition and ownership
 
 patch combines generation and injection, then explicitly requested SDK operations.
-GUI's operation selector exposes the same four tasks and a separate Unity reference
-export. InteropRequest/InteropPipeline own generation; PatchRequest/ApkPatchPipeline
+InteropRequest/InteropPipeline own generation; PatchRequest/ApkPatchPipeline
 own injection/composition; ApkProcessingRequest/ApkProcessingPipeline own independent
 SDK processing. PayloadAssembler owns installed path mapping and policy descriptors.
 Core types use `LemonLoader.Patcher.Core`. `PatchRequest.Generation` composes an

@@ -63,10 +63,8 @@ $cmakeRoot = Join-Path $sdkRoot "cmake/$($dependencies.AndroidCMakeRevision)"
 if (-not (Test-Path -LiteralPath $cmakeRoot -PathType Container)) {
     throw "Install the Android SDK package 'cmake;$($dependencies.AndroidCMakeRevision)' under '$sdkRoot'."
 }
-$cmake = Join-Path $cmakeRoot (
-    "bin/{0}" -f (Get-HostExecutableName "cmake"))
-$ninja = Join-Path $cmakeRoot (
-    "bin/{0}" -f (Get-HostExecutableName "ninja"))
+$cmake = Join-Path $cmakeRoot "bin/cmake"
+$ninja = Join-Path $cmakeRoot "bin/ninja"
 foreach ($tool in @($cmake, $ninja)) {
     if (-not (Test-Path -LiteralPath $tool -PathType Leaf)) {
         throw "Required Android build tool was not found at '$tool'."

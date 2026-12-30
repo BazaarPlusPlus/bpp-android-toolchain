@@ -1,14 +1,9 @@
 [CmdletBinding()]
 param(
-    [ValidateSet("win-x64", "linux-x64")]
-    [string[]]$Runtime = @("win-x64", "linux-x64"),
-
     [ValidateSet("Debug", "Release")]
     [string]$Configuration = "Release",
 
     [string]$Il2CppInteropSourceRoot,
-
-    [switch]$CliOnly,
 
     [switch]$AllowDirtySource
 )
@@ -24,44 +19,10 @@ $dependency = Get-InteropDependency -RepositoryRoot $repositoryRoot -SourceRoot 
 $Il2CppInteropSourceRoot = $dependency.SourceRoot
 $interopProject = Join-Path $Il2CppInteropSourceRoot "Il2CppInterop.CLI/Il2CppInterop.CLI.csproj"
 $interopLicense = Join-Path $Il2CppInteropSourceRoot "LICENSE"
-$projects = @(
-    [pscustomobject]@{
-        Name = "CLI"
-        Path = Join-Path $repositoryRoot "src/LemonLoader.Patcher.CLI/LemonLoader.Patcher.CLI.csproj"
-        SingleFile = $true
-    },
-    [pscustomobject]@{
-        Name = "GUI"
-        Path = Join-Path $repositoryRoot "src/LemonLoader.Patcher.GUI/LemonLoader.Patcher.GUI.csproj"
-        SingleFile = $true
-    }
-)
-
-if ($CliOnly) { $projects = @($projects | Where-Object Name -CEQ 'CLI') }
+$runtimeIdentifier = 'linux-x64'
+$cliProject = Join-Path $repositoryRoot 'src/LemonLoader.Patcher.CLI/LemonLoader.Patcher.CLI.csproj'
 
 . (Join-Path $PSScriptRoot 'common/Paths.ps1')
-
-function Assert-NoRunningPublishedProcess {
-    param([Parameter(Mandatory)][string]$Path)
-
-    if (-not $IsWindows -or -not (Test-Path -LiteralPath $Path)) {
-        return
-    }
-    $prefix = [System.IO.Path]::GetFullPath($Path).TrimEnd(
-        [System.IO.Path]::DirectorySeparatorChar,
-        [System.IO.Path]::AltDirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
-    $running = @(Get-CimInstance Win32_Process |
-        Where-Object {
-            -not [string]::IsNullOrWhiteSpace($_.ExecutablePath) -and
-            $_.ExecutablePath.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)
-        } |
-        Select-Object ProcessId, Name, ExecutablePath)
-    if ($running.Count -ne 0) {
-        $details = $running |
-            ForEach-Object { "PID $($_.ProcessId) $($_.Name): $($_.ExecutablePath)" }
-        throw "Close the published Patcher process before replacing '$Path':`n$($details -join [Environment]::NewLine)"
-    }
-}
 
 $patcherChanges = @(& git -C $repositoryRoot status --short -- . ../../VERSION ../../eng/provenance.lock.json)
 if ($LASTEXITCODE -ne 0) {
@@ -123,142 +84,127 @@ try {
         -LiteralPath (Join-Path $toolOutput "lemonloader-il2cppinterop.json") `
         -Encoding utf8
 
-    foreach ($runtimeIdentifier in $Runtime) {
-        $runtimeOutput = Join-Path $releaseRoot $runtimeIdentifier
-        $runtimeWorkRoot = Join-Path $publishTempRoot $runtimeIdentifier
-        $runtimeStaging = Join-Path $runtimeWorkRoot "release"
-        $backupPattern = ".$runtimeIdentifier.backup-*"
-        Assert-ChildPath -Path $runtimeWorkRoot -Parent $publishTempRoot
-        Assert-ChildPath -Path $runtimeOutput -Parent $releaseRoot
-        Assert-NoRunningPublishedProcess -Path $runtimeOutput
-        $existingBackups = @(Get-ChildItem `
+    $runtimeOutput = Join-Path $releaseRoot $runtimeIdentifier
+    $runtimeWorkRoot = Join-Path $publishTempRoot $runtimeIdentifier
+    $runtimeStaging = Join-Path $runtimeWorkRoot "release"
+    $backupPattern = ".$runtimeIdentifier.backup-*"
+    Assert-ChildPath -Path $runtimeWorkRoot -Parent $publishTempRoot
+    Assert-ChildPath -Path $runtimeOutput -Parent $releaseRoot
+    if (Test-Path -LiteralPath $runtimeWorkRoot) {
+        Remove-Item -LiteralPath $runtimeWorkRoot -Recurse -Force
+    }
+    New-Item -ItemType Directory -Force -Path $runtimeStaging | Out-Null
+
+    try {
+        $publishOutput = Join-Path $runtimeWorkRoot "build/CLI"
+        dotnet publish $cliProject `
+            --configuration $Configuration `
+            --runtime $runtimeIdentifier `
+            --output $publishOutput `
+            --no-self-contained `
+            -p:SourceRevisionId=$($dependency.PatcherRevision) `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=false `
+            -p:DebugType=None `
+            -p:DebugSymbols=false
+        if ($LASTEXITCODE -ne 0) {
+            throw "Publishing CLI for $runtimeIdentifier failed with exit code $LASTEXITCODE."
+        }
+        $applicationRoot = Join-Path $runtimeStaging 'CLI'
+        Move-Item -LiteralPath $publishOutput -Destination $applicationRoot
+        $executable = Join-Path $applicationRoot "LemonLoader.Patcher.CLI"
+        if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
+            throw "Published executable is missing at '$executable'."
+        }
+        $bundledToolDirectory = Join-Path $applicationRoot "Tools/Il2CppInterop"
+        New-Item -ItemType Directory -Force -Path $bundledToolDirectory | Out-Null
+        Get-ChildItem -LiteralPath $toolOutput -Force |
+            Copy-Item -Destination $bundledToolDirectory -Recurse -Force
+        if (-not (Test-Path -LiteralPath (Join-Path $bundledToolDirectory "Il2CppInterop.CLI.dll") -PathType Leaf)) {
+            throw "Published Patcher is missing the fixed Il2CppInterop generator."
+        }
+        foreach ($legalFile in @("LICENSE", "NOTICE")) {
+            $legalPath = Join-Path $repositoryRoot $legalFile
+            if (-not (Test-Path -LiteralPath $legalPath -PathType Leaf)) {
+                throw "Patcher legal file '$legalFile' is missing."
+            }
+            Copy-Item -LiteralPath $legalPath -Destination $applicationRoot -Force
+        }
+
+        $bundledLemonRelease = @(Get-ChildItem `
+            -LiteralPath $runtimeStaging `
+            -Include "bpp-android-loader-arm64.zip", "LemonLoader-Android-arm64.zip" `
+            -File `
+            -Recurse `
+            -Force)
+        if ($bundledLemonRelease.Count -ne 0) {
+            throw "Published Patcher must not contain a LemonLoader Release archive."
+        }
+        $forbiddenDirectories = @(Get-ChildItem -LiteralPath $runtimeStaging -Directory -Recurse -Force |
+            Where-Object Name -in @(".cpp2il", "Il2CppAssemblies", ".tools"))
+        if ($forbiddenDirectories.Count -ne 0) {
+            throw "Published output contains generated or game-specific directories: $($forbiddenDirectories.FullName -join ', ')."
+        }
+
+        $backup = Join-Path $releaseRoot ".$runtimeIdentifier.backup-$([Guid]::NewGuid().ToString('N'))"
+        $movedExisting = $false
+        $publishedNew = $false
+        try {
+            if (Test-Path -LiteralPath $runtimeOutput) {
+                Move-Item -LiteralPath $runtimeOutput -Destination $backup
+                $movedExisting = $true
+            }
+            Move-Item -LiteralPath $runtimeStaging -Destination $runtimeOutput
+            $publishedNew = $true
+        }
+        catch {
+            $publishError = $_.Exception.Message
+            $rollbackErrors = [System.Collections.Generic.List[string]]::new()
+            if ($publishedNew -and (Test-Path -LiteralPath $runtimeOutput)) {
+                try {
+                    Remove-Item -LiteralPath $runtimeOutput -Recurse -Force
+                }
+                catch {
+                    $rollbackErrors.Add("could not remove new output: $($_.Exception.Message)")
+                }
+            }
+            if ($movedExisting -and (Test-Path -LiteralPath $backup)) {
+                if (Test-Path -LiteralPath $runtimeOutput) {
+                    $rollbackErrors.Add("could not restore the previous output because the new output still exists")
+                }
+                else {
+                    try {
+                        Move-Item -LiteralPath $backup -Destination $runtimeOutput
+                    }
+                    catch {
+                        $rollbackErrors.Add("could not restore previous output: $($_.Exception.Message)")
+                    }
+                }
+            }
+            $rollbackMessage = if ($rollbackErrors.Count -eq 0) {
+                "The previous output was restored."
+            }
+            else {
+                "Rollback was incomplete: $($rollbackErrors -join '; ')."
+            }
+            throw "Could not publish '$runtimeOutput'. $rollbackMessage $publishError"
+        }
+        $staleBackups = @(Get-ChildItem `
             -LiteralPath $releaseRoot `
             -Directory `
             -Filter $backupPattern `
-            -Force `
-            -ErrorAction SilentlyContinue)
-        foreach ($existingBackup in $existingBackups) {
-            Assert-NoRunningPublishedProcess -Path $existingBackup.FullName
+            -Force)
+        foreach ($staleBackup in $staleBackups) {
+            Assert-ChildPath -Path $staleBackup.FullName -Parent $releaseRoot
+            try { Remove-Item -LiteralPath $staleBackup.FullName -Recurse -Force }
+            catch { Write-Warning "Published '$runtimeOutput', but could not remove backup '$($staleBackup.FullName)': $($_.Exception.Message)" }
         }
+        Write-Host "Published LemonLoader.Patcher for $runtimeIdentifier to:"
+        Write-Host "  $runtimeOutput"
+    }
+    finally {
         if (Test-Path -LiteralPath $runtimeWorkRoot) {
             Remove-Item -LiteralPath $runtimeWorkRoot -Recurse -Force
-        }
-        New-Item -ItemType Directory -Force -Path $runtimeStaging | Out-Null
-
-        try {
-            foreach ($project in $projects) {
-                $publishOutput = Join-Path $runtimeWorkRoot "build/$($project.Name)"
-                dotnet publish $project.Path `
-                    --configuration $Configuration `
-                    --runtime $runtimeIdentifier `
-                    --output $publishOutput `
-                    --no-self-contained `
-                    -p:SourceRevisionId=$($dependency.PatcherRevision) `
-                    -p:PublishSingleFile=$($project.SingleFile.ToString().ToLowerInvariant()) `
-                    -p:IncludeNativeLibrariesForSelfExtract=false `
-                    -p:DebugType=None `
-                    -p:DebugSymbols=false
-                if ($LASTEXITCODE -ne 0) {
-                    throw "Publishing $($project.Name) for $runtimeIdentifier failed with exit code $LASTEXITCODE."
-                }
-                $applicationRoot = Join-Path $runtimeStaging $project.Name
-                Move-Item -LiteralPath $publishOutput -Destination $applicationRoot
-                $suffix = if ($runtimeIdentifier -eq 'win-x64') { '.exe' } else { '' }
-                $executable = Join-Path $applicationRoot "LemonLoader.Patcher.$($project.Name)$suffix"
-                if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
-                    throw "Published executable is missing at '$executable'."
-                }
-                $bundledToolDirectory = Join-Path $applicationRoot "Tools/Il2CppInterop"
-                New-Item -ItemType Directory -Force -Path $bundledToolDirectory | Out-Null
-                Get-ChildItem -LiteralPath $toolOutput -Force |
-                    Copy-Item -Destination $bundledToolDirectory -Recurse -Force
-                if (-not (Test-Path -LiteralPath (Join-Path $bundledToolDirectory "Il2CppInterop.CLI.dll") -PathType Leaf)) {
-                    throw "Published Patcher is missing the fixed Il2CppInterop generator."
-                }
-                foreach ($legalFile in @("LICENSE", "NOTICE")) {
-                    $legalPath = Join-Path $repositoryRoot $legalFile
-                    if (-not (Test-Path -LiteralPath $legalPath -PathType Leaf)) {
-                        throw "Patcher legal file '$legalFile' is missing."
-                    }
-                    Copy-Item -LiteralPath $legalPath -Destination $applicationRoot -Force
-                }
-            }
-
-            $bundledLemonRelease = @(Get-ChildItem `
-                -LiteralPath $runtimeStaging `
-                -Include "bpp-android-loader-arm64.zip", "LemonLoader-Android-arm64.zip" `
-                -File `
-                -Recurse `
-                -Force)
-            if ($bundledLemonRelease.Count -ne 0) {
-                throw "Published Patcher must not contain a LemonLoader Release archive."
-            }
-            $forbiddenDirectories = @(Get-ChildItem -LiteralPath $runtimeStaging -Directory -Recurse -Force |
-                Where-Object Name -in @(".cpp2il", "Il2CppAssemblies", ".tools"))
-            if ($forbiddenDirectories.Count -ne 0) {
-                throw "Published output contains generated or game-specific directories: $($forbiddenDirectories.FullName -join ', ')."
-            }
-
-            $backup = Join-Path $releaseRoot ".$runtimeIdentifier.backup-$([Guid]::NewGuid().ToString('N'))"
-            $movedExisting = $false
-            $publishedNew = $false
-            try {
-                if (Test-Path -LiteralPath $runtimeOutput) {
-                    Move-Item -LiteralPath $runtimeOutput -Destination $backup
-                    $movedExisting = $true
-                }
-                Move-Item -LiteralPath $runtimeStaging -Destination $runtimeOutput
-                $publishedNew = $true
-            }
-            catch {
-                $publishError = $_.Exception.Message
-                $rollbackErrors = [System.Collections.Generic.List[string]]::new()
-                if ($publishedNew -and (Test-Path -LiteralPath $runtimeOutput)) {
-                    try {
-                        Remove-Item -LiteralPath $runtimeOutput -Recurse -Force
-                    }
-                    catch {
-                        $rollbackErrors.Add("could not remove new output: $($_.Exception.Message)")
-                    }
-                }
-                if ($movedExisting -and (Test-Path -LiteralPath $backup)) {
-                    if (Test-Path -LiteralPath $runtimeOutput) {
-                        $rollbackErrors.Add("could not restore the previous output because the new output still exists")
-                    }
-                    else {
-                        try {
-                            Move-Item -LiteralPath $backup -Destination $runtimeOutput
-                        }
-                        catch {
-                            $rollbackErrors.Add("could not restore previous output: $($_.Exception.Message)")
-                        }
-                    }
-                }
-                $rollbackMessage = if ($rollbackErrors.Count -eq 0) {
-                    "The previous output was restored."
-                }
-                else {
-                    "Rollback was incomplete: $($rollbackErrors -join '; ')."
-                }
-                throw "Could not publish '$runtimeOutput'. $rollbackMessage $publishError"
-            }
-            $staleBackups = @(Get-ChildItem `
-                -LiteralPath $releaseRoot `
-                -Directory `
-                -Filter $backupPattern `
-                -Force)
-            foreach ($staleBackup in $staleBackups) {
-                Assert-ChildPath -Path $staleBackup.FullName -Parent $releaseRoot
-                try { Remove-Item -LiteralPath $staleBackup.FullName -Recurse -Force }
-                catch { Write-Warning "Published '$runtimeOutput', but could not remove backup '$($staleBackup.FullName)': $($_.Exception.Message)" }
-            }
-            Write-Host "Published LemonLoader.Patcher for $runtimeIdentifier to:"
-            Write-Host "  $runtimeOutput"
-        }
-        finally {
-            if (Test-Path -LiteralPath $runtimeWorkRoot) {
-                Remove-Item -LiteralPath $runtimeWorkRoot -Recurse -Force
-            }
         }
     }
 }

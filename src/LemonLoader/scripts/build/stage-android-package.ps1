@@ -260,7 +260,6 @@ Get-ChildItem -LiteralPath $runtimeNative -File |
     Where-Object {
         $_.Extension -eq ".so" -and
         $_.Name -ne "libhostfxr.so" -and
-        ($_.Name -ne "libSystem.Security.Cryptography.Native.OpenSsl.so") -and
         ($Configuration -ne "Release" -or
             $_.Name -notin @("libmscordaccore.so", "libmscordbi.so"))
     } |

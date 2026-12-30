@@ -242,20 +242,11 @@ namespace MelonLoader
             return 0;
         }
 
-        private static int PreSetup()
-        {
-#if NET6_0_OR_GREATER
-            if (_success)
-                _success = Il2CppAssemblyGenerator.Run();
-#endif
-
-            return _success ? 0 : 1;
-        }
-
         internal static bool Start()
         {
             MelonEvents.OnApplicationEarlyStart.Invoke();
-            MelonStartScreen.LoadAndRun(PreSetup);
+            if (_success)
+                _success = Il2CppAssemblyGenerator.Run();
 
             if (!_success)
                 return false;

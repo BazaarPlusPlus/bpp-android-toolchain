@@ -10,7 +10,7 @@ function Write-Fixture([string]$Path, [string]$Content) {
 try {
     $product = Join-Path $fixture 'src/Loader'
     foreach ($path in @('scripts/build/prepare-runtime-pack.ps1','scripts/build/import-runtime-pack.ps1',
-        'scripts/common/RuntimeProfiles.ps1','scripts/common/Wsl.ps1','scripts/common/Cleanup.ps1','../../eng/toolchain.lock.json')) {
+        'scripts/common/RuntimeProfiles.ps1','scripts/common/Cleanup.ps1','../../eng/toolchain.lock.json')) {
         Write-Fixture (Join-Path $product $path) ([IO.File]::ReadAllText((Join-Path $repositoryRoot $path)))
     }
     $profile = Get-RuntimeProfile -Name android

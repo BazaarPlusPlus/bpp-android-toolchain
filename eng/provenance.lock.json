@@ -325,51 +325,5 @@
       "prunedPaths": [],
       "notes": "originalTree is the tree of sourcePath at the pinned commit, not the repository root tree."
     }
-  ],
-  "packages": [
-    {
-      "id": "Il2CppInterop.Common",
-      "version": "1.5.1-ci.845",
-      "path": "vendor/nupkgs/Il2CppInterop.Common.1.5.1-ci.845.nupkg",
-      "url": "https://nuget.bepinex.dev/v3/package/il2cppinterop.common/1.5.1-ci.845/il2cppinterop.common.1.5.1-ci.845.nupkg",
-      "sha256": "26d8a3be6ed1a520e74720f93bab4dcfe34521f9afac8bee1cd8259ec7f8f139",
-      "size": 41493,
-      "license": "LGPL-3.0-only",
-      "sourceUrl": "https://github.com/BepInEx/Il2CppInterop",
-      "sourceCommit": "f03c8f4ae507d47ea814f3d11d1ec6b0391c1576"
-    },
-    {
-      "id": "Il2CppInterop.Generator",
-      "version": "1.5.1-ci.845",
-      "path": "vendor/nupkgs/Il2CppInterop.Generator.1.5.1-ci.845.nupkg",
-      "url": "https://nuget.bepinex.dev/v3/package/il2cppinterop.generator/1.5.1-ci.845/il2cppinterop.generator.1.5.1-ci.845.nupkg",
-      "sha256": "ddafff5a89768126c2f22bc1acccb60dca4385f1a7c818c337b40fbfa11c98b2",
-      "size": 259645,
-      "license": "LGPL-3.0-only",
-      "sourceUrl": "https://github.com/BepInEx/Il2CppInterop",
-      "sourceCommit": "f03c8f4ae507d47ea814f3d11d1ec6b0391c1576"
-    },
-    {
-      "id": "Il2CppInterop.HarmonySupport",
-      "version": "1.5.1-ci.845",
-      "path": "vendor/nupkgs/Il2CppInterop.HarmonySupport.1.5.1-ci.845.nupkg",
-      "url": "https://nuget.bepinex.dev/v3/package/il2cppinterop.harmonysupport/1.5.1-ci.845/il2cppinterop.harmonysupport.1.5.1-ci.845.nupkg",
-      "sha256": "e38d2b8838399d09340e7332e88cc2408f075341e330ac53d6dd1ccc57be18c8",
-      "size": 34543,
-      "license": "LGPL-3.0-only",
-      "sourceUrl": "https://github.com/BepInEx/Il2CppInterop",
-      "sourceCommit": "f03c8f4ae507d47ea814f3d11d1ec6b0391c1576"
-    },
-    {
-      "id": "Il2CppInterop.Runtime",
-      "version": "1.5.1-ci.845",
-      "path": "vendor/nupkgs/Il2CppInterop.Runtime.1.5.1-ci.845.nupkg",
-      "url": "https://nuget.bepinex.dev/v3/package/il2cppinterop.runtime/1.5.1-ci.845/il2cppinterop.runtime.1.5.1-ci.845.nupkg",
-      "sha256": "181e586937ba092b2b7d9202425374cb7ed60739704b96e908b51f800c9cb4da",
-      "size": 154132,
-      "license": "LGPL-3.0-only",
-      "sourceUrl": "https://github.com/BepInEx/Il2CppInterop",
-      "sourceCommit": "f03c8f4ae507d47ea814f3d11d1ec6b0391c1576"
-    }
   ]
 }

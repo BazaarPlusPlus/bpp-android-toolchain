@@ -11,7 +11,6 @@ param(
     [string]$JavaInteropSourceRoot,
     [Alias('AllowDirtyDependencies')][switch]$Development,
     [switch]$SkipAndroid,
-    [switch]$SkipDesktop,
     [switch]$HostTests,
     [string]$JvmLibrary,
     [string]$AndroidSdkRoot = $env:ANDROID_SDK_ROOT,
@@ -30,7 +29,6 @@ foreach ($name in @('Il2CppInterop.Runtime.Tests', 'Il2CppInterop.Generator.Test
     if ($LASTEXITCODE -ne 0) { throw "$name failed with exit code $LASTEXITCODE." }
 }
 if ($HostTests) {
-    # The fixtures need a POSIX host; scripts/test documents running them through WSL on Windows.
     if ($IsLinux) {
         foreach ($name in @('test-android-bootstrap.sh', 'test-android-logging.sh', 'test-android-deployment.sh')) {
             & bash (Join-Path $PSScriptRoot "test/$name")
@@ -47,10 +45,6 @@ if ($HostTests) {
     & dotnet run --project (Join-Path $repositoryRoot 'tests/Android/JniHost/JniHost.csproj') -c Release -- java-interop $JvmLibrary
     if ($LASTEXITCODE -ne 0) { throw "JNI host tests failed with exit code $LASTEXITCODE." }
     & (Join-Path $PSScriptRoot 'test/test-android-callbacks.ps1') -AndroidSdkRoot $AndroidSdkRoot -JavaHome $JavaHome
-}
-if (!$SkipDesktop) {
-    & dotnet build (Join-Path $repositoryRoot 'MelonLoader.sln') --configuration Release -p:Platform=x64 -p:PublishAot=false
-    if ($LASTEXITCODE -ne 0) { throw "Desktop build failed with exit code $LASTEXITCODE." }
 }
 if (!$SkipAndroid) {
     & (Join-Path $PSScriptRoot 'build.ps1') -Configuration Release -RuntimeProfile $profile.name `
@@ -73,4 +67,4 @@ if (!$SkipAndroid) {
 }
 & git -C $repositoryRoot diff --check -- .
 if ($LASTEXITCODE -ne 0) { throw 'Loader diff contains whitespace errors.' }
-Write-Host "Loader verification passed. Profile=$($profile.name); Development=$Development; SkipAndroid=$SkipAndroid; SkipDesktop=$SkipDesktop"
+Write-Host "Loader verification passed. Profile=$($profile.name); Development=$Development; SkipAndroid=$SkipAndroid"

@@ -13,16 +13,9 @@ function Invoke-AndroidAdb {
 }
 
 function Get-AndroidNdkHostTag {
-    if ($IsWindows) { return "windows-x86_64" }
     if ($IsLinux) { return "linux-x86_64" }
     if ($IsMacOS) { return "darwin-x86_64" }
     throw "The current host OS is not supported by the Android NDK scripts."
-}
-
-function Get-HostExecutableName {
-    param([Parameter(Mandatory)] [string]$Name)
-    if ($IsWindows) { return "$Name.exe" }
-    return $Name
 }
 
 function Get-AndroidNdkTool {
@@ -34,7 +27,7 @@ function Get-AndroidNdkTool {
     $tool = Join-Path $AndroidNdkRoot (
         "toolchains/llvm/prebuilt/{0}/bin/{1}" -f `
             (Get-AndroidNdkHostTag),
-            (Get-HostExecutableName $Name))
+            $Name)
     if (-not (Test-Path -LiteralPath $tool -PathType Leaf)) {
         throw "Required Android NDK tool '$Name' was not found at '$tool'."
     }
@@ -49,9 +42,6 @@ function Get-AndroidSdkTool {
     )
 
     $candidate = Join-Path $AndroidSdkRoot $RelativePath
-    if ($IsWindows) {
-        $candidate = "$candidate.exe"
-    }
     if (Test-Path -LiteralPath $candidate -PathType Leaf) {
         return $candidate
     }

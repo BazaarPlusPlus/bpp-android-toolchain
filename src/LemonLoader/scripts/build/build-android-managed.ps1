@@ -226,7 +226,6 @@ foreach ($relativeProject in $projects) {
         --configuration $Configuration `
         --no-incremental `
         --runtime linux-bionic-arm64 `
-        -p:ForceRID=linux-bionic-arm64 `
         -p:AndroidNdkRoot="$AndroidNdkRoot" `
         -p:Il2CppInteropSourceRoot="$Il2CppInteropSourceRoot" `
         "-p:Il2CppInteropSourceRevision=$($interop.Revision)" `

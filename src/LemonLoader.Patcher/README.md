@@ -1,6 +1,6 @@
 # LemonLoader Patcher
 
-Optional CLI and Avalonia GUI for preparing and injecting LemonLoader into Android
+Linux x64 CLI for preparing and injecting LemonLoader into Android
 ARM64 Unity IL2CPP games. **LemonLoader does not require Patcher.** The installed
 interface is an ordinary file layout: bootstrap library, Loader/runtime assets,
 matching game Interop DLLs and optional Mods/config. Scripts and ZIP-entry editors
@@ -8,7 +8,7 @@ can produce the same package without Patcher-specific metadata.
 
 ## Design and workflow
 
-GUI and CLI call shared Core modules. Each stage consumes files and produces files.
+The CLI calls Core modules. Each stage consumes files and produces files.
 There is no persistent Interop cache or installed Patcher identity gate.
 
 ```mermaid
@@ -75,10 +75,8 @@ game binary/metadata; no automatic check proves independently supplied DLLs matc
 - [Release notes](docs/releases/README.md)
 - [Loader installation/runtime guides](https://github.com/LemonLoaderX/LemonLoader/blob/main/docs/README.md)
 
-[Binary releases](https://github.com/LemonLoaderX/LemonLoader.Patcher/releases)
-require .NET 10. Download the GUI or CLI archive, then start
-LemonLoader.Patcher.GUI.exe or LemonLoader.Patcher.CLI.exe at its root on Windows;
-Linux binaries omit .exe. Keep its adjacent Tools directory with the executable.
+Extract `bpp-android-patcher-linux-x64.tar.gz` and run `./LemonLoader.Patcher.CLI`
+with .NET 10 installed. Keep its adjacent Tools directory with the executable.
 `patch --help` describes the installed CLI options. Alignment/signing are explicit
 operations; the Core patch needs no Android SDK.
 

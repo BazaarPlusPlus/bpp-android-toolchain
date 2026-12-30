@@ -1,6 +1,6 @@
 # Script catalog
 
-Run from the Loader directory with PowerShell 7; Bash backends use WSL on Windows.
+Run from the Loader directory with PowerShell 7 and Bash on Linux or macOS.
 Caller-relative input paths resolve from the working directory. Procedures belong
 to [Building](../docs/android/BUILDING.md), [Runtime development](../docs/android/RUNTIME-DEVELOPMENT.md),
 [Interop](../docs/android/INTEROP.md), [Testing](../docs/android/TESTING.md) and
@@ -12,7 +12,7 @@ to [Building](../docs/android/BUILDING.md), [Runtime development](../docs/androi
 | --- | --- |
 | setup-android-dependencies.ps1 | Verify vendored sources against the component lockfile; JavaInteropOnly limits it to Java.Interop |
 | build.ps1 | Build Android ARM64; explicit development/source/pack inputs |
-| verify.ps1 | Script/source/Interop checks, optional desktop/selected Android build and repack |
+| verify.ps1 | Script/source/Interop checks, optional Android build and repack |
 | setup-runtime.ps1 | Prepare exact runtime source without switching existing checkouts; Pack downloads the pinned runtime pack instead |
 | build/prepare-runtime-pack.ps1 | Normalize verified nupkg and selected crypto inputs |
 | build/import-runtime-pack.ps1 | Validate/import an already normalized pack |

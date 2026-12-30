@@ -4,7 +4,7 @@ function Remove-TestFixture {
     param([Parameter(Mandatory)][string]$Path)
     $tests = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../Output/Tests'))
     $root = [IO.Path]::GetFullPath($Path)
-    $comparison = if ($IsWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
+    $comparison = [StringComparison]::Ordinal
     if ([IO.Path]::GetFileName($root) -notmatch '^[0-9a-f]{32}$' -or
         ![string]::Equals([IO.Path]::GetDirectoryName([IO.Path]::GetDirectoryName($root)),
             $tests, $comparison)) {
