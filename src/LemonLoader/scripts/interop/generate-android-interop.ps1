@@ -35,7 +35,7 @@ $outputRoot = [System.IO.Path]::GetFullPath($OutputPath)
 function Test-ContainsPath([string]$ParentPath, [string]$ChildPath) {
     $relative = [IO.Path]::GetRelativePath($ParentPath, $ChildPath)
     return -not ([IO.Path]::IsPathRooted($relative) -or $relative -eq '..' -or
-        $relative.StartsWith('../') -or $relative.StartsWith('../'))
+        $relative.StartsWith('..' + [IO.Path]::DirectorySeparatorChar))
 }
 function Assert-UnlinkedPath([string]$Path) {
     for ($current = [IO.Path]::GetFullPath($Path); $current; $current = [IO.Path]::GetDirectoryName($current)) {

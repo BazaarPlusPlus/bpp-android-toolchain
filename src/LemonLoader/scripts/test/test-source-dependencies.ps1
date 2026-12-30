@@ -101,7 +101,7 @@ try {
     Assert-Equal $false (Assert-AndroidDependencySource -Name Dobby -RepositoryRoot $product).Dirty
     Write-Host 'PASS vendored source verification: lockfile trees, pruned components, local, untracked and committed changes'
 
-    # The runtime source is archived separately and keeps standalone checkouts.
+    # An existing checkout must match the upstream commit.
     $origin = Join-Path $fixture 'origin'
     [void][IO.Directory]::CreateDirectory($origin)
     Invoke-FixtureGit $origin @('init', '--quiet')
@@ -122,13 +122,9 @@ try {
         Copy-Item -LiteralPath (Join-Path $repositoryRoot "scripts/common/$helper") -Destination (Join-Path $fixtureScripts 'common')
     }
     Initialize-AndroidSourceCheckout -Path $runtime -Url $origin -Revision $first
-    foreach ($revision in @($first)) {
-        Invoke-FixtureGit $runtime @('fetch', '--quiet', $origin, $revision)
-        Invoke-FixtureGit $runtime @('checkout', '--quiet', '--detach', $revision)
-        Assert-Equal ([IO.Path]::GetFullPath($runtime)) (Get-RuntimeSourceRoot -Profile $profile -RepositoryRoot $product)
-        & (Join-Path $fixtureScripts 'setup-runtime.ps1')
-        Assert-Equal $revision ((& git -C $runtime rev-parse HEAD).Trim())
-    }
+    Assert-Equal ([IO.Path]::GetFullPath($runtime)) (Get-RuntimeSourceRoot -Profile $profile -RepositoryRoot $product)
+    & (Join-Path $fixtureScripts 'setup-runtime.ps1')
+    Assert-Equal $first ((& git -C $runtime rev-parse HEAD).Trim())
     Write-Fixture (Join-Path $runtime '.lemonloader-runtime-build.lock') 'retained'
     & (Join-Path $fixtureScripts 'setup-runtime.ps1')
     Assert-Equal 'retained' ([IO.File]::ReadAllText((Join-Path $runtime '.lemonloader-runtime-build.lock')))

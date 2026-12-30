@@ -34,7 +34,7 @@ off-device input diagnostics. Interop output is not automatically cached.
 
 The repository uses the same two-stage pipeline as desktop MelonLoader:
 Cpp2IL produces dummy assemblies on the development host, then the
-`Il2CppInterop.CLI` version pinned in `eng/AndroidDependencies.props` produces
+`Il2CppInterop.CLI` version pinned in `eng/toolchain.lock.json` produces
 runtime wrappers.
 
 ```powershell

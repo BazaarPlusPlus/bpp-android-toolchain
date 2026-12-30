@@ -1,29 +1,25 @@
 # Android CoreCLR runtime
 
 Android LemonLoader uses one managed backend: ARM64 CoreCLR from .NET 11,
-with Android (default) and Linux Bionic profiles. Android managed Loader targets
+with Android JNI cryptography. Android managed Loader targets
 `net10.0`; its runtimeconfig requests `LatestMajor` roll-forward into the private
 runtime.
 
 The maintained version and source revision are defined once in
-`eng/runtime-profiles.json`. CoreCLR 10 recovery is retired.
+`eng/toolchain.lock.json`. CoreCLR 10 recovery is retired.
 Release manifests record the artifact identity
 and hashes produced by that dependency, not a second set of hand-maintained
 revision constants.
 
-Select `build-android.ps1 -RuntimeProfile android|bionic`. Both
-profiles use the same upstream source revision. Android uses JNI crypto and
-retains official synchronous HTTP rejection. Bionic uses a private OpenSSL pair
-and system CA directory; its current verification is not production security
-qualification. Runtime packs are prepared with prepare-runtime-pack.ps1 and
-validated before staging.
+Android uses JNI crypto and retains official synchronous HTTP rejection.
+Runtime packs are validated before staging.
 
 ## Hosting model
 
 The NDK bootstrap follows the upstream Android CoreCLR embedding model:
 
 1. find the extracted `Microsoft.NETCore.App` directory;
-2. initialize the selected crypto backend (Android JNI or Bionic OpenSSL);
+2. initialize Android JNI crypto;
 3. load and verify `libcoreclr.so`;
 4. build the trusted-platform-assembly and native search paths;
 5. call `coreclr_initialize`;
@@ -71,25 +67,10 @@ top-level helper DEX. That input path is retired. Old
 runtime packs without the explicit host export cannot build embedded Android
 products: rebuild the runtime fork rather than substituting a legacy shim.
 
-Bionic instead uses `libSystem.Security.Cryptography.Native.OpenSsl.so` and
-private `libssl.so`/`libcrypto.so`. It uses the Android system CA directory and
-does not inject Java crypto helpers. Never mix the two profiles' crypto inputs.
+## Runtime source
 
-## Runtime fork
-
-CoreCLR is a versioned pack rather than a binary Git submodule. Full source builds
-are expensive and need a separate Linux/WSL toolchain; normal Loader builds verify
-prepared packs instead. Pack hashes, source revision, engine identity, RID and
-crypto checks establish input consistency, not source authenticity. Reviewed
-source/tool availability and published checksums remain release requirements.
-
-
-The source is archived in `BazaarPlusPlus/dotnet-runtime-android`. Both active
-profiles use one pinned revision. The old
-CPU discovery, affinity and NULL-handle fixes are already upstream and are not
-reapplied. Optional PAL/host diagnostics from the retired .NET 10 patch stack
-are not required startup markers. Source setup/build, toolchain and publication commands are in
-[runtime source development](RUNTIME-DEVELOPMENT.md).
+See [runtime source development](RUNTIME-DEVELOPMENT.md) for the upstream base,
+Android patches and manual Linux build.
 
 The normal LemonLoader build consumes a versioned runtime artifact. A full
 runtime source build is an explicit maintainer workflow and publishes the same

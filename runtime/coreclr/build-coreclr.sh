@@ -63,4 +63,4 @@ dex=$pack/native/lemonloader-coreclr-crypto.dex
 [[ $(head -c 4 "$dex") == dex && $(wc -c < "$dex") -ge 112 ]]
 pwsh -File "$scripts/build/package-runtime.ps1" -RuntimeProfile android -RuntimePackRoot "$pack" -OutputRoot "$out"
 cp "$dex" "$out/"
-(cd "$out" && sha256sum lemonloader-coreclr-crypto.dex >lemonloader-coreclr-crypto.dex.sha256 && sha256sum -c *.sha256)
+(cd "$out" && sha256sum lemonloader-coreclr-crypto.dex >lemonloader-coreclr-crypto.dex.sha256 && sha256sum -c ./*.sha256)

@@ -46,19 +46,15 @@ patch in LemonLoader or the Patcher.
 
 ## Updating CoreCLR
 
-The runtime repository has a separate lifecycle because a complete Android
-CoreCLR build is expensive. Both active .NET 11 profiles use one reviewed
-upstream `main` commit from `eng/toolchain.lock.json`. Build Android ARM64 and
-Linux Bionic ARM64 from the same checkout with separate intermediates.
-CoreCLR 10 recovery is retired; do not select its historical branch for new builds.
+Use the [CoreCLR build guide](../../../../runtime/coreclr/README.md) to
+check and rebuild the pinned upstream revision with the Android patches.
 
 Validate architecture, Bionic imports, host exports, cryptography files, helper
 DEX, 16 KiB ELF alignment, and embedded application-context acceptance. Publish the pack
 with its SHA-256 and source revision, then update LemonLoader's dependency
 manifest. Normal loader builds consume that artifact and do not rebuild CoreCLR.
 
-Android uses the JNI crypto library and an embedded helper DEX; Bionic uses
-private OpenSSL libraries and attribution. Active products require API 26.
+Android uses the JNI crypto library and an embedded helper DEX. Active products require API 26.
 Bootstrap compilation verifies the runtime pack and the explicit ClassLoader
 initialization export, embeds the DEX, and records local input identities.
 Staging checks those identities and the full embedded bytes before omitting the
@@ -132,7 +128,7 @@ canonical dotnet/runtime ancestry:
 ```powershell
 & ./scripts/scan-publication.ps1 -GitleaksPath "<gitleaks>" `
     -RuntimeRepository "<runtime-source>" -RuntimeUpstreamBase "<full-upstream-commit>" `
-    -ArchivePath @("<android-runtime-archive>", "<bionic-runtime-archive>")
+    -ArchivePath "<android-runtime-archive>"
 ```
 
 Both runtime arguments are required together. The full base commit must exist and

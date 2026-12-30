@@ -262,22 +262,27 @@ if (-not (Test-Path -LiteralPath $harmonyAssembly -PathType Leaf)) {
     throw "The source-built HarmonyX assembly was not found at '$harmonyAssembly'."
 }
 Copy-Item -LiteralPath $harmonyAssembly -Destination $managedOutput -Force
-$monoModProbe = Join-Path $repositoryRoot `
-    "tests/Android/MonoModCoreClrProbe/MonoModCoreClrProbe.csproj"
-dotnet run --project $monoModProbe --configuration Release `
-    -p:Platform=x64 `
-    "-p:MonoModBuildRoot=$monoModOutput"
-if ($LASTEXITCODE -ne 0) {
-    throw "The MonoMod .NET 10 CoreCLR probe failed with exit code $LASTEXITCODE."
-}
-$harmonyProbe = Join-Path $repositoryRoot `
-    "tests/Android/HarmonyCoreClrProbe/HarmonyCoreClrProbe.csproj"
-dotnet run --project $harmonyProbe --configuration Release `
-    -p:Platform=x64 `
-    "-p:MonoModBuildRoot=$monoModOutput" `
-    "-p:HarmonyBuildRoot=$harmonyOutput"
-if ($LASTEXITCODE -ne 0) {
-    throw "The HarmonyX .NET 10 CoreCLR probe failed with exit code $LASTEXITCODE."
+# Apple Silicon denies the writable executable pages used by the host detour self-test.
+if ($IsMacOS -and [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64') {
+    Write-Warning 'Skipping MonoMod and Harmony host detour probes on Apple Silicon. Linux CI runs both.'
+} else {
+    $monoModProbe = Join-Path $repositoryRoot `
+        "tests/Android/MonoModCoreClrProbe/MonoModCoreClrProbe.csproj"
+    dotnet run --project $monoModProbe --configuration Release `
+        -p:Platform=x64 `
+        "-p:MonoModBuildRoot=$monoModOutput"
+    if ($LASTEXITCODE -ne 0) {
+        throw "The MonoMod .NET 10 CoreCLR probe failed with exit code $LASTEXITCODE."
+    }
+    $harmonyProbe = Join-Path $repositoryRoot `
+        "tests/Android/HarmonyCoreClrProbe/HarmonyCoreClrProbe.csproj"
+    dotnet run --project $harmonyProbe --configuration Release `
+        -p:Platform=x64 `
+        "-p:MonoModBuildRoot=$monoModOutput" `
+        "-p:HarmonyBuildRoot=$harmonyOutput"
+    if ($LASTEXITCODE -ne 0) {
+        throw "The HarmonyX .NET 10 CoreCLR probe failed with exit code $LASTEXITCODE."
+    }
 }
 foreach ($interopAssembly in @(
     @{ Name = "Il2CppInterop.Common"; Framework = "netstandard2.0" },

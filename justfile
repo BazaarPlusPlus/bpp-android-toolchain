@@ -10,12 +10,13 @@ test-loader:
     cd src/LemonLoader && pwsh -File scripts/test/test-scripts.ps1
     cd src/LemonLoader && pwsh -File scripts/test/test-source-dependencies.ps1
     cd src/LemonLoader && bash scripts/test-release-notes.sh
+    bash src/LemonLoader/scripts/test/test-runtime-native-paths.sh
     cd src/LemonLoader && pwsh -File scripts/test/test-android-callbacks.ps1
     if [[ $(uname) == Linux ]]; then cd src/LemonLoader && for suite in bootstrap logging deployment; do bash scripts/test/test-android-$suite.sh; done; fi
     cd src/LemonLoader && dotnet run --project tests/Android/Managed
     cd src/LemonLoader && dotnet run --project tests/Android/GameInformation -c Release
     dotnet run --project src/Il2CppInterop/Il2CppInterop.Runtime.Tests -c Release
-    cd src/LemonLoader && jvm=libjvm.so; if [[ $(uname) == Darwin ]]; then jvm=libjvm.dylib; fi; dotnet run --project tests/Android/JniHost -c Release -- java-interop "$JAVA_HOME/lib/server/$jvm"
+    cd src/LemonLoader && jvm=libjvm.so; if [[ $(uname) == Darwin ]]; then jvm=libjvm.dylib; fi; dotnet run --project tests/Android/JniHost/JniHost.csproj -c Release -- java-interop "$JAVA_HOME/lib/server/$jvm"
 
 test-patcher:
     cd src/LemonLoader.Patcher && TMPDIR="$(cd "${TMPDIR:-/tmp}" && pwd -P)" pwsh -File scripts/test.ps1 -Configuration Release

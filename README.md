@@ -21,7 +21,7 @@ just emit-manifest
 ```
 
 Use `just test-loader` or `just test-patcher` to run one suite.
-The ELF host fixtures run on Linux. On macOS the managed, JVM, DEX and
+Linux runs the ELF host fixtures and both host detour probes. Apple Silicon skips the probes because macOS denies changes to executable page permissions. On macOS the managed, JVM, DEX and
 packaging checks run locally. Running the packaged Patcher requires Linux x64.
 Loader downloads the pinned CoreCLR ZIP and checks SHA-256 before extraction.
 
