@@ -159,8 +159,8 @@ void recover(JNIEnv* env) {
     auto manager_class = env->FindClass("android/app/ActivityManager");
     checked(env, "find Android ActivityManager");
     auto history_method = required_method(env, manager_class, "getHistoricalProcessExitReasons", "(Ljava/lang/String;II)Ljava/util/List;");
-    auto package = new_java_string(env, runtime_paths.package_name);
-    auto history = checked_object_call(env, manager, history_method, package, 0, static_cast<jint>(retained_exits));
+    // Null queries the caller's UID without DUMP, even when a host spoofs getPackageName().
+    auto history = checked_object_call(env, manager, history_method, static_cast<jstring>(nullptr), 0, static_cast<jint>(retained_exits));
     if (!history) return;
     auto list = env->FindClass("java/util/List");
     checked(env, "find system exit List");
