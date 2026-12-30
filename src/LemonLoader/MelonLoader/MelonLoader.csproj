@@ -23,8 +23,6 @@
         <InternalsVisibleTo Include="EOS" />
     </ItemGroup>
     <ItemGroup>
-        <PackageReference Include="AssetRipper.Primitives" Version="$(AssetRipperVersion)" />
-        <PackageReference Include="AssetsTools.NET" Version="$(AssetToolsVersion)" />
         <PackageReference Include="HarmonyX" Version="$(HarmonyXVersion)" />
         <PackageReference Include="Mono.Cecil" Version="$(MonoCecilVersion)" />
         <PackageReference Include="MonoMod" Version="$(MonoModVersion)" />
@@ -46,9 +44,6 @@
         <ProjectReference Include="$(Il2CppInteropSourceRoot)\Il2CppInterop.Common\Il2CppInterop.Common.csproj" PrivateAssets="all" AdditionalProperties="SourceRevisionId=$(Il2CppInteropSourceRevision)" />
         <ProjectReference Include="$(Il2CppInteropSourceRoot)\Il2CppInterop.Runtime\Il2CppInterop.Runtime.csproj" PrivateAssets="all" AdditionalProperties="SourceRevisionId=$(Il2CppInteropSourceRevision)" />
         <ProjectReference Include="$(Il2CppInteropSourceRoot)\Il2CppInterop.HarmonySupport\Il2CppInterop.HarmonySupport.csproj" PrivateAssets="all" AdditionalProperties="SourceRevisionId=$(Il2CppInteropSourceRevision)" />
-    </ItemGroup>
-    <ItemGroup>
-        <EmbeddedResource Include="Resources\classdata.tpk" />
     </ItemGroup>
     <ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-bionic-arm64' And '$(TargetFramework)' == 'net10.0'">
         <EmbeddedResource Include="../Output/AndroidCallbacks/classes.dex" LogicalName="MelonLoader.Android.Callbacks.dex" />

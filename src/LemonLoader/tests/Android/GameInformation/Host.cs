@@ -1,9 +1,5 @@
-using AssetsTools.NET;
-using AssetsTools.NET.Extra;
-
 namespace MelonLoader.Utils
 {
-    // Real AssetsTools parsing; only Android's asset transport is replaced.
     static class APKAssetManager
     {
         internal static readonly Dictionary<string, byte[]> Files = new();
@@ -19,6 +15,13 @@ namespace MelonLoader.Utils
     sealed class TrackedStream(byte[] data) : MemoryStream(data, false)
     {
         internal bool Closed;
+        internal long BytesRead;
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            int read = base.Read(buffer, offset, count);
+            BytesRead += read;
+            return read;
+        }
         protected override void Dispose(bool disposing) { Closed = true; base.Dispose(disposing); }
     }
 }
@@ -42,11 +45,6 @@ namespace MelonLoader
         internal static void WriteSpacer() { }
         internal static void Msg(string message) { }
         internal static void Warning(string message) { }
-    }
-    static class MelonUtils
-    {
-        internal static ClassPackageFile LoadIncludedClassPackage(this AssetsManager manager) =>
-            manager.LoadClassPackage(typeof(MelonUtils).Assembly.GetManifestResourceStream("classdata.tpk"));
     }
 }
 namespace MelonLoader.Logging { enum ColorARGB { Magenta } }

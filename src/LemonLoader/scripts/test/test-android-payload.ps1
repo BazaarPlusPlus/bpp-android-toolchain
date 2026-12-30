@@ -17,8 +17,8 @@ function Reject([string]$Message, [switch]$AllowSymbols) {
     throw "Accepted loader files that should report '$Message'."
 }
 try {
-    if ($script:UnusedDotnetFrameworkFiles.Count -ne 88 -or
-        @($script:UnusedDotnetFrameworkFiles | Sort-Object -Unique).Count -ne 88) { throw 'Framework trim list changed.' }
+    if ($script:UnusedDotnetFrameworkFiles.Count -ne 92 -or
+        @($script:UnusedDotnetFrameworkFiles | Sort-Object -Unique).Count -ne 92) { throw 'Framework trim list changed.' }
     $ordered = [string[]]$script:UnusedDotnetFrameworkFiles.Clone()
     [Array]::Sort($ordered, [StringComparer]::Ordinal)
     if (($ordered -join ',') -cne ($script:UnusedDotnetFrameworkFiles -join ',')) { throw 'Unsorted framework trim list.' }
@@ -31,6 +31,12 @@ try {
     Remove-UnusedDotnetFrameworkFiles $framework
     Remove-UnusedDotnetFrameworkFiles $framework
     Assert-DotnetFrameworkFiles $framework
+    foreach ($file in @('System.Text.Encoding.CodePages.dll', 'Microsoft.Win32.Registry.dll',
+        'System.Security.Principal.Windows.dll', 'System.Security.AccessControl.dll')) {
+        if ($file -cnotin $script:UnusedDotnetFrameworkFiles -or (Test-Path (Join-Path $framework $file))) {
+            throw "Unexpected Android framework dependency: $file"
+        }
+    }
     if (!(Test-Path (Join-Path $framework 'Future.dll'))) { throw 'Removed unknown framework file.' }
     Remove-Item (Join-Path $framework 'System.Net.Quic.dll')
     try { Assert-DotnetFrameworkFiles $framework; throw 'Accepted missing framework dependency.' }
@@ -48,7 +54,7 @@ try {
     Assert-LoaderFiles -LoaderRoot $fixture
     Remove-UnusedLoaderFiles -LoaderRoot $fixture # Absent files are not an error.
 
-    foreach ($file in @('net6/Il2CppInterop.Unknown.xml', 'net6/AsmResolver.dll', 'net6/nested/Extra.dll', 'net6/melonloader.dll', 'Dependencies/SupportModules/Mono.dll', 'Dependencies/Extra.dll')) {
+    foreach ($file in @('net6/AssetsTools.NET.dll', 'net6/AssetRipper.Primitives.dll', 'net6/Il2CppInterop.Unknown.xml', 'net6/AsmResolver.dll', 'net6/nested/Extra.dll', 'net6/melonloader.dll', 'Dependencies/SupportModules/Mono.dll', 'Dependencies/Extra.dll')) {
         # A case variant is the same file on a case-insensitive file system.
         if (Test-Path -LiteralPath (Join-Path $fixture $file)) { continue }
         Add-File $file

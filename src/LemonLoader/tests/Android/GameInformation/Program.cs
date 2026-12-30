@@ -1,31 +1,45 @@
+using System.IO.Compression;
 using MelonLoader;
 using MelonLoader.InternalUtils;
 using MelonLoader.Utils;
-using AssetsTools.NET.Extra;
 
 byte[] managers = Fixtures.Managers();
-var control = new AssetsManager();
-try
+byte[] compressed = Fixtures.CompressedHeader();
+if (args.Length == 1)
 {
-    using var input = new MemoryStream(managers);
-    var file = control.LoadAssetsFile(input, "fixture", false);
-    var settings = control.GetBaseField(file, file.file.GetAssetsOfType(AssetClassID.PlayerSettings)[0]);
-    if (settings.Get("productName").AsString != "Fixture Game")
-        throw new Exception("Synthetic PlayerSettings fixture is invalid.");
+    using var apk = ZipFile.OpenRead(args[0]);
+    using var asset = apk.GetEntry("assets/bin/Data/data.unity3d")!.Open();
+    compressed = new byte[128];
+    asset.ReadExactly(compressed);
 }
-finally { control.UnloadAll(); }
-var scenarios = new (string Name, string Path, byte[] Data, bool Success)[]
+var invalidSignature = (byte[])compressed.Clone();
+invalidSignature[0] = (byte)'X';
+var invalidFormat = Fixtures.Managers(9);
+invalidFormat[11] = 8;
+foreach (var (data, bundle) in new[] { (invalidSignature, true), (invalidFormat, false) })
 {
-    ("standalone", "globalgamemanagers", managers, true),
-    ("legacy standalone", "mainData", managers, true),
-    ("uncompressed bundle", "data.unity3d", Fixtures.Bundle(managers), true),
-    ("bundle without managers", "data.unity3d", Fixtures.Bundle(managers, "other"), false),
-    ("invalid file", "globalgamemanagers", new byte[64], false),
-    ("invalid bundle", "data.unity3d", new byte[64], false)
+    var reader = new UnityGameReader();
+    reader.Read(new MemoryStream(data), bundle);
+    if (reader.Version != UnityVersion.MinVersion) throw new Exception("Invalid header accepted");
+}
+if (!UnityVersion.TryParse("6000.3.27f2", out var unity) || unity.Type != 'f' || unity.TypeNumber != 2 ||
+    unity.ToStringWithoutType() != "6000.3.27" || unity <= UnityVersion.Parse("6000.3.27f1") ||
+    UnityVersion.TryParse("6000.3.27f", out _)) throw new Exception("Unity version parsing");
+var scenarios = new (string Name, string Path, byte[] Data, bool Settings, string? Revision)[]
+{
+    ("compressed Unity 6", "data.unity3d", compressed, false, "6000.3.27f2"),
+    ("stripped v22", "globalgamemanagers", Fixtures.Managers(22, false), false, "2021.3.0f1"),
+    ("standalone", "globalgamemanagers", managers, true, "2021.3.0f1"),
+    ("legacy standalone", "mainData", managers, true, "2021.3.0f1"),
+    ("uncompressed bundle", "data.unity3d", Fixtures.Bundle(managers), true, "2021.3.0f1"),
+    ("bundle without managers", "data.unity3d", Fixtures.Bundle(managers, "other"), false, "2021.3.0f1"),
+    ("invalid file", "globalgamemanagers", new byte[64], false, null),
+    ("invalid bundle", "data.unity3d", new byte[64], false, null)
 };
 int failures = 0;
 Environment.SetEnvironmentVariable("MELONLOADER_APK_UPDATE_TOKEN", null);
-foreach (var scenario in scenarios)
+foreach (var scenario in scenarios.Concat(Enumerable.Range(9, 14).Select(v =>
+    (Name: $"SerializedFile v{v}", Path: "globalgamemanagers", Data: Fixtures.Managers(v), Settings: true, Revision: (string?)"2021.3.0f1"))))
 {
     foreach (var property in typeof(UnityInformationHandler).GetProperties())
         property.SetValue(null, property.PropertyType.IsValueType ? Activator.CreateInstance(property.PropertyType) : null);
@@ -36,14 +50,18 @@ foreach (var scenario in scenarios)
     UnityInformationHandler.Setup();
     bool valuesMatch = UnityInformationHandler.GameName == "Fixture Game" &&
         UnityInformationHandler.GameDeveloper == "Fixture Studio" &&
-        UnityInformationHandler.GameVersion == "1.2.3" &&
-        UnityInformationHandler.EngineVersion.ToString() == "2021.3.0f1";
+        UnityInformationHandler.GameVersion == "1.2.3";
     bool fallback = UnityInformationHandler.GameName == "UNKNOWN" &&
         UnityInformationHandler.GameDeveloper == "UNKNOWN" &&
         UnityInformationHandler.GameVersion == "UNKNOWN";
     bool closed = APKAssetManager.Opened.Count > 0 && APKAssetManager.Opened.All(stream => stream.Closed);
-    bool passed = closed && (scenario.Success ? valuesMatch && MelonDebug.Errors.Count == 0 : fallback);
-    Console.WriteLine($"{(passed ? "PASS" : "FAIL")} {scenario.Name}: values={valuesMatch} allStreamsClosed={closed}");
+    bool passed = closed && (scenario.Settings ? valuesMatch : fallback);
+    if (scenario.Revision != null)
+        passed &= MelonDebug.Errors.Count == 0 && APKAssetManager.Opened.Count == 1 &&
+            UnityInformationHandler.EngineVersion.ToString() == scenario.Revision;
+    if (scenario.Data == compressed)
+        passed &= APKAssetManager.Opened.Count == 1 && APKAssetManager.Opened[0].BytesRead is > 0 and <= 128;
+    Console.WriteLine($"{(passed ? "PASS" : "FAIL")} {scenario.Name}: engine={UnityInformationHandler.EngineVersion} allStreamsClosed={closed}");
     if (!passed)
     {
         failures++;
