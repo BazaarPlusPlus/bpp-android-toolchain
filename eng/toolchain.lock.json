@@ -17,9 +17,9 @@
     "tfm": "net11.0",
     "minimumApi": 26,
     "cryptoBackend": "android-jni",
-    "packUrl": "https://github.com/BazaarPlusPlus/bpp-android-toolchain/releases/download/coreclr-11.0.0/dotnet-runtime-11.0.0-android-arm64.zip",
-    "packSha256": "2be33982968584090242063ec0251aaf504b8f916ce3478127ce42e41b399ec4",
-    "packSourceRevision": "def004750b532f2e81d8b6ff91d19b4d5a3c1b79",
+    "packUrl": "https://github.com/BazaarPlusPlus/bpp-android-toolchain/releases/download/coreclr-11.0.1/dotnet-runtime-11.0.1-android-arm64.zip",
+    "packSha256": "08ecf3854050ddd46077a8c294cfd6ebb450dff4f619ccaa01a1b3d52db1fea4",
+    "packSourceRevision": "ee358105ac01d75539f3b08a5afd8230664af4ff",
     "upstreamRepo": "https://github.com/dotnet/runtime.git",
     "upstreamCommit": "ee358105ac01d75539f3b08a5afd8230664af4ff",
     "patchesDir": "runtime/coreclr/patches"
