@@ -39,13 +39,16 @@ try {
         if ($file -cnotin $script:UnusedLoaderFiles) { throw "Expected loader trim: $file" }
     }
 
+    # Direct Interop project references also copy XML docs and a desktop scanner dependency.
+    foreach ($file in @('net6/Il2CppInterop.Common.xml', 'net6/Il2CppInterop.Runtime.xml',
+        'net6/Il2CppInterop.HarmonySupport.xml', 'net6/TerraFX.Interop.Windows.dll')) { Add-File $file }
     foreach ($file in $script:LoaderFiles + $script:UnusedLoaderFiles) { Add-File $file }
     if (@($script:LoaderFiles | Where-Object { $_ -in $script:UnusedLoaderFiles }).Count) { throw 'A required file is also removed.' }
     Remove-UnusedLoaderFiles -LoaderRoot $fixture
     Assert-LoaderFiles -LoaderRoot $fixture
     Remove-UnusedLoaderFiles -LoaderRoot $fixture # Absent files are not an error.
 
-    foreach ($file in @('net6/AsmResolver.dll', 'net6/nested/Extra.dll', 'net6/melonloader.dll', 'Dependencies/SupportModules/Mono.dll', 'Dependencies/Extra.dll')) {
+    foreach ($file in @('net6/Il2CppInterop.Unknown.xml', 'net6/AsmResolver.dll', 'net6/nested/Extra.dll', 'net6/melonloader.dll', 'Dependencies/SupportModules/Mono.dll', 'Dependencies/Extra.dll')) {
         # A case variant is the same file on a case-insensitive file system.
         if (Test-Path -LiteralPath (Join-Path $fixture $file)) { continue }
         Add-File $file

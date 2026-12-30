@@ -4,7 +4,7 @@
         <RootNamespace>MelonLoader.Support</RootNamespace>
         <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
         <OutputPath>$(MLOutDir)/MelonLoader/Dependencies/SupportModules</OutputPath>
-        <DebugType Condition="'$(Configuration)' != 'Release' Or '$(RuntimeIdentifier)' != 'linux-bionic-arm64'">embedded</DebugType>
+        <DebugType Condition="'$(Configuration)' != 'Release'">embedded</DebugType>
         <DefineConstants>$(DefineConstants);SM_Il2Cpp</DefineConstants>
         <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     </PropertyGroup>
@@ -34,18 +34,15 @@
         <PackageReference Include="AssetRipper.Primitives" Version="$(AssetRipperVersion)" ExcludeAssets="Runtime" />
         <PackageReference Include="HarmonyX" Version="$(HarmonyXVersion)" ExcludeAssets="Runtime" />
         <PackageReference Include="Iced" Version="$(IcedVersion)" ExcludeAssets="Runtime" />
-        <PackageReference Include="Il2CppInterop.Common" Version="$(Il2CppInteropVersion)" ExcludeAssets="Runtime" Condition="'$(Il2CppInteropSourceRoot)' == ''" />
-        <PackageReference Include="Il2CppInterop.Runtime" Version="$(Il2CppInteropVersion)" ExcludeAssets="Runtime" Condition="'$(Il2CppInteropSourceRoot)' == ''" />
-        <PackageReference Include="Il2CppInterop.HarmonySupport" Version="$(Il2CppInteropVersion)" ExcludeAssets="Runtime" Condition="'$(Il2CppInteropSourceRoot)' == ''" />
-        <ProjectReference Include="$(Il2CppInteropSourceRoot)\Il2CppInterop.Common\Il2CppInterop.Common.csproj" Private="false" AdditionalProperties="SourceRevisionId=$(Il2CppInteropSourceRevision)" Condition="'$(Il2CppInteropSourceRoot)' != ''" />
-        <ProjectReference Include="$(Il2CppInteropSourceRoot)\Il2CppInterop.Runtime\Il2CppInterop.Runtime.csproj" Private="false" AdditionalProperties="SourceRevisionId=$(Il2CppInteropSourceRevision)" Condition="'$(Il2CppInteropSourceRoot)' != ''" />
-        <ProjectReference Include="$(Il2CppInteropSourceRoot)\Il2CppInterop.HarmonySupport\Il2CppInterop.HarmonySupport.csproj" Private="false" AdditionalProperties="SourceRevisionId=$(Il2CppInteropSourceRevision)" Condition="'$(Il2CppInteropSourceRoot)' != ''" />
+        <ProjectReference Include="$(Il2CppInteropSourceRoot)\Il2CppInterop.Common\Il2CppInterop.Common.csproj" Private="false" AdditionalProperties="SourceRevisionId=$(Il2CppInteropSourceRevision)" />
+        <ProjectReference Include="$(Il2CppInteropSourceRoot)\Il2CppInterop.Runtime\Il2CppInterop.Runtime.csproj" Private="false" AdditionalProperties="SourceRevisionId=$(Il2CppInteropSourceRevision)" />
+        <ProjectReference Include="$(Il2CppInteropSourceRoot)\Il2CppInterop.HarmonySupport\Il2CppInterop.HarmonySupport.csproj" Private="false" AdditionalProperties="SourceRevisionId=$(Il2CppInteropSourceRevision)" />
         <PackageReference Include="Mono.Cecil" Version="$(MonoCecilVersion)" ExcludeAssets="Runtime" />
         <PackageReference Include="MonoMod.RuntimeDetour" Version="$(MonoModVersion)" ExcludeAssets="Runtime" />
         <PackageReference Include="MonoMod.Utils" Version="$(MonoModVersion)" ExcludeAssets="Runtime" />
         <PackageReference Include="Samboy063.Tomlet" Version="$(TomletVersion)" ExcludeAssets="Runtime" />
     </ItemGroup>
-    <Target Name="UseLoaderJavaInterop" BeforeTargets="_CopyFilesMarkedCopyLocal" Condition="'$(RuntimeIdentifier)' == 'linux-bionic-arm64'">
+    <Target Name="UseLoaderJavaInterop" BeforeTargets="_CopyFilesMarkedCopyLocal">
         <ItemGroup>
             <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)' == 'Java.Interop'" />
         </ItemGroup>

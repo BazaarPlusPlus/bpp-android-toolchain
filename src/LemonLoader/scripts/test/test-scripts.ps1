@@ -1,9 +1,8 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([switch]$SkipBash = $IsWindows, [string]$Distribution = 'Ubuntu-24.04')
+param([switch]$SkipBash)
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-. (Join-Path $PSScriptRoot '../common/Wsl.ps1')
 . (Join-Path $PSScriptRoot '../common/RuntimeProfiles.ps1')
 . (Join-Path $PSScriptRoot '../common/AndroidToolchain.ps1')
 . (Join-Path $PSScriptRoot '../common/AndroidDependencies.ps1')
@@ -17,10 +16,7 @@ foreach ($script in Get-ChildItem -LiteralPath (Join-Path $repositoryRoot 'scrip
         foreach ($error in $errors) { $failures.Add("$($script.FullName): $($error.Message)") }
         $count++
     } elseif ($script.Extension -eq '.sh' -and !$SkipBash) {
-        if ($IsWindows) {
-            $path = ConvertTo-WslPath -Path $script.FullName -Distribution $Distribution
-            & wsl.exe -d $Distribution -- bash -n $path
-        } else { & bash -n $script.FullName }
+        & bash -n $script.FullName
         if ($LASTEXITCODE -ne 0) { $failures.Add("Bash parsing failed: $($script.FullName)") }
         $count++
     }

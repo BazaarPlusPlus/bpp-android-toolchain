@@ -107,25 +107,26 @@ if (Test-Path (Join-Path $root 'Output/change-repack')) {
         $arguments.MonoModSourceRoot -cne 'monomod source' -or $arguments.AndroidNdkRoot -cne 'ndk with spaces') {
         throw 'Verification lost selected profile/development/source/pack arguments.'
     }
-    if ($dotnetLog.Count -ne 3 -or !$dotnetLog[0].Contains($source) -or !$dotnetLog[1].Contains($source) -or
-        !$dotnetLog[2].StartsWith('build|')) { throw 'Verification did not use selected sources and desktop boundary.' }
-    Reject { & $entry -RuntimeProfile legacy -SkipDesktop } ''
-    & $entry -RuntimeProfile android -SkipDesktop
+    if ($dotnetLog.Count -ne 2 -or !$dotnetLog[0].Contains($source) -or !$dotnetLog[1].Contains($source)) {
+        throw 'Verification did not run both Interop suites from the selected source.'
+    }
+    Reject { & $entry -RuntimeProfile legacy } ''
+    & $entry -RuntimeProfile android
     if (!(Test-Path (Join-Path $product 'Output/Releases/bpp-android-loader-arm64.zip'))) {
         throw 'Android verification selected the wrong archive.'
     }
     $before = [IO.File]::ReadAllText((Join-Path $product 'Output/build-args.json'))
     $dotnetLog.Clear()
-    & $entry -SkipAndroid -SkipDesktop
+    & $entry -SkipAndroid
     if ($dotnetLog.Count -ne 2 -or [IO.File]::ReadAllText((Join-Path $product 'Output/build-args.json')) -cne $before) {
         throw 'Skipped build boundaries still ran.'
     }
     Write-Fixture (Join-Path $source 'input.txt') 'second'
     $null = Commit-Fixture $monorepo
-    Reject { & $entry -Il2CppInteropSourceRoot $source -HostTests -Development -SkipAndroid -SkipDesktop } 'requires -JvmLibrary'
+    Reject { & $entry -Il2CppInteropSourceRoot $source -HostTests -Development -SkipAndroid } 'requires -JvmLibrary'
     $dotnetLog.Clear()
     & $entry -Il2CppInteropSourceRoot $source -HostTests -JvmLibrary (Join-Path $source 'input.txt') -AndroidSdkRoot 'fixture SDK' `
-        -JavaHome 'fixture JDK' -Development -SkipAndroid -SkipDesktop
+        -JavaHome 'fixture JDK' -Development -SkipAndroid
     if ($dotnetLog.Count -ne 5 -or !$dotnetLog[4].Contains('java-interop')) { throw 'Host suites were not selected.' }
     if ($IsLinux) {
         $calls = [IO.File]::ReadAllLines((Join-Path $product 'Output/calls.txt'))
@@ -134,23 +135,23 @@ if (Test-Path (Join-Path $root 'Output/change-repack')) {
         }
         Write-Fixture (Join-Path $product 'Output/fail-test-android-logging.sh') 'fixture'
         Reject { & $entry -Il2CppInteropSourceRoot $source -HostTests -JvmLibrary (Join-Path $source 'input.txt') `
-            -Development -SkipAndroid -SkipDesktop } 'test-android-logging.sh failed'
+            -Development -SkipAndroid } 'test-android-logging.sh failed'
         [IO.File]::Delete((Join-Path $product 'Output/fail-test-android-logging.sh'))
     }
-    Reject { & $entry -Il2CppInteropSourceRoot $source -SkipAndroid -SkipDesktop } 'does not match pinned tree'
+    Reject { & $entry -Il2CppInteropSourceRoot $source -SkipAndroid } 'does not match pinned tree'
     Write-Fixture (Join-Path $source 'input.txt') 'local tracked edit'
-    & $entry -Il2CppInteropSourceRoot $source -Development -SkipAndroid -SkipDesktop
+    & $entry -Il2CppInteropSourceRoot $source -Development -SkipAndroid
     # Whitespace errors elsewhere in the monorepo belong to their own components.
     Write-Fixture (Join-Path $monorepo 'src/Il2CppInterop/input.txt') "trailing space `n"
-    & $entry -Development -SkipAndroid -SkipDesktop
+    & $entry -Development -SkipAndroid
     $dotnetExit = 7
-    Reject { & $entry -Il2CppInteropSourceRoot $source -Development -SkipAndroid -SkipDesktop } 'exit code 7'
+    Reject { & $entry -Il2CppInteropSourceRoot $source -Development -SkipAndroid } 'exit code 7'
     $dotnetExit = 0
     Write-Fixture (Join-Path $product 'Output/wrong-stage') 'fixture'
-    Reject { & $entry -RuntimeProfile android -Il2CppInteropSourceRoot $source -Development -SkipDesktop } 'Staged release does not match'
+    Reject { & $entry -RuntimeProfile android -Il2CppInteropSourceRoot $source -Development } 'Staged release does not match'
     [IO.File]::Delete((Join-Path $product 'Output/wrong-stage'))
     Write-Fixture (Join-Path $product 'Output/change-repack') 'fixture'
-    Reject { & $entry -RuntimeProfile android -Il2CppInteropSourceRoot $source -Development -SkipDesktop } 'not deterministic'
+    Reject { & $entry -RuntimeProfile android -Il2CppInteropSourceRoot $source -Development } 'not deterministic'
     $global:LASTEXITCODE = 0
     Write-Host 'PASS standalone Loader verification selection, explicit paths, retired-profile rejection, release/development archives, skipped boundaries, source pins, failure propagation and repack checks'
 } finally {

@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Reject mirrored Interop packages
+        run: test ! -e vendor/nupkgs
       - name: Reject retired hosts in build inputs
         run: |
           if git grep -nIE 'LemonLoader[X]|nuget\.bepinex\.dev|dotnet-runtime[-]android' -- . \

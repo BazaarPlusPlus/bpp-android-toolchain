@@ -17,7 +17,7 @@ function Assert-GeneratedCleanupPath {
     param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$RepositoryRoot)
     $root = [IO.Path]::GetFullPath($RepositoryRoot).TrimEnd([IO.Path]::DirectorySeparatorChar)
     $path = [IO.Path]::GetFullPath($Path)
-    $comparison = if ($IsWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
+    $comparison = [StringComparison]::Ordinal
     if (!$path.StartsWith($root + [IO.Path]::DirectorySeparatorChar, $comparison)) {
         throw "Refusing cleanup outside the product repository: '$path'."
     }

@@ -1,9 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
-        <TargetFrameworks>$(MonoTarget);$(MonoBleedingEdgeTarget);$(DotNetTarget)</TargetFrameworks>
-        <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
-        <OutputPath>$(MLOutDir)/MelonLoader</OutputPath>
-        <AppendTargetFrameworkToOutputPath>true</AppendTargetFrameworkToOutputPath>
+        <TargetFramework>$(DotNetTarget)</TargetFramework>
+        <OutputPath>$(MLOutDir)/MelonLoader/net6</OutputPath>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <EnableDynamicLoading>true</EnableDynamicLoading>
         <DebugType>portable</DebugType>
@@ -13,11 +11,6 @@
         <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
         <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
     </PropertyGroup>
-    <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'linux-bionic-arm64'">
-        <TargetFrameworks>$(DotNetTarget)</TargetFrameworks>
-        <OutputPath>$(MLOutDir)/MelonLoader/net6</OutputPath>
-        <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    </PropertyGroup>
     <ItemDefinitionGroup Condition="$(IsNuGetPack) != 'true'">
         <PackageReference>
             <PrivateAssets>all</PrivateAssets>
@@ -25,11 +18,8 @@
     </ItemDefinitionGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="MelonLoader.NativeHost" />
-        <InternalsVisibleTo Include="Il2CppAssemblyGenerator" />
         <InternalsVisibleTo Include="Il2CppUnityTls" />
         <InternalsVisibleTo Include="Il2Cpp" />
-        <InternalsVisibleTo Include="Mono" />
-        <InternalsVisibleTo Include="MelonStartScreen" />
         <InternalsVisibleTo Include="EOS" />
     </ItemGroup>
     <ItemGroup>
@@ -41,19 +31,8 @@
         <PackageReference Include="MonoMod.RuntimeDetour" Version="$(MonoModVersion)" />
         <PackageReference Include="MonoMod.Utils" Version="$(MonoModVersion)" />
         <PackageReference Include="Samboy063.Tomlet" Version="$(TomletVersion)" />
-        <PackageReference Include="AsmResolver.DotNet" Version="$(AsmResolverVersion)"
-                          Condition="'$(RuntimeIdentifier)' != 'linux-bionic-arm64'" />
-		
-        <PackageReference Include="bHapticsLib" Version="1.0.6"
-                          Condition="'$(RuntimeIdentifier)' != 'linux-bionic-arm64'" />
-    </ItemGroup>
-    <ItemGroup Condition="'$(TargetFramework)' == '$(DotNetTarget)'">
         <PackageReference Include="IndexRange" Version="1.1.1" />
         <PackageReference Include="Microsoft.Bcl" Version="1.1.10" />
-        <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="3.1.512801"
-                          Condition="'$(RuntimeIdentifier)' != 'linux-bionic-arm64'" />
-        <PackageReference Include="Microsoft.Diagnostics.NETCore.Client" Version="0.2.661903"
-                          Condition="'$(RuntimeIdentifier)' != 'linux-bionic-arm64'" />
         <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.3" />
         <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.3" />
         <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.3" />
@@ -63,13 +42,10 @@
         <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.3" />
         <PackageReference Include="System.Runtime.InteropServices.RuntimeInformation" Version="4.3.0" />
         <PackageReference Include="System.Security.Permissions" Version="10.0.3" />
-		
         <PackageReference Include="Iced" Version="$(IcedVersion)" />
-        <PackageReference Include="Il2CppInterop.Common" Version="$(Il2CppInteropVersion)" />
-        <PackageReference Include="Il2CppInterop.Runtime" Version="$(Il2CppInteropVersion)" />
-        <PackageReference Include="Il2CppInterop.Generator" Version="$(Il2CppInteropVersion)"
-                          Condition="'$(RuntimeIdentifier)' != 'linux-bionic-arm64'" />
-        <PackageReference Include="Il2CppInterop.HarmonySupport" Version="$(Il2CppInteropVersion)" />
+        <ProjectReference Include="$(Il2CppInteropSourceRoot)\Il2CppInterop.Common\Il2CppInterop.Common.csproj" PrivateAssets="all" AdditionalProperties="SourceRevisionId=$(Il2CppInteropSourceRevision)" />
+        <ProjectReference Include="$(Il2CppInteropSourceRoot)\Il2CppInterop.Runtime\Il2CppInterop.Runtime.csproj" PrivateAssets="all" AdditionalProperties="SourceRevisionId=$(Il2CppInteropSourceRevision)" />
+        <ProjectReference Include="$(Il2CppInteropSourceRoot)\Il2CppInterop.HarmonySupport\Il2CppInterop.HarmonySupport.csproj" PrivateAssets="all" AdditionalProperties="SourceRevisionId=$(Il2CppInteropSourceRevision)" />
     </ItemGroup>
     <ItemGroup>
         <EmbeddedResource Include="Resources\classdata.tpk" />
@@ -77,7 +53,7 @@
     <ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-bionic-arm64' And '$(TargetFramework)' == 'net10.0'">
         <EmbeddedResource Include="../Output/AndroidCallbacks/classes.dex" LogicalName="MelonLoader.Android.Callbacks.dex" />
         <ProjectReference Include="../Dependencies/JavaInterop/Java.Interop.csproj"
-                          GlobalPropertiesToRemove="RuntimeIdentifier;RuntimeIdentifiers;ForceRID;PlatformTarget;MLOutDir;TargetFramework" />
+                          GlobalPropertiesToRemove="RuntimeIdentifier;RuntimeIdentifiers;PlatformTarget;MLOutDir;TargetFramework" />
     </ItemGroup>
     <ItemGroup>
         <Compile Include="$(SolutionDir)/MelonLoader.Bootstrap/Logging/ColorARGB.cs" Link="Utils\ColorARGB.cs" />

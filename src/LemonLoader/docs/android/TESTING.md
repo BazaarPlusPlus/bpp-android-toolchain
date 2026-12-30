@@ -67,13 +67,13 @@ for the invariants these fixtures protect.
 pwsh -NoProfile -File scripts/verify.ps1 -RuntimeProfile android -AndroidNdkRoot "<ndk>"
 ```
 
-This selects pinned Interop regressions, a Win64 build and one Android
-build/repack. `-SkipAndroid -SkipDesktop` narrows it to script/source/Interop tests.
+This selects pinned Interop regressions, and one Android
+build/repack. `-SkipAndroid` narrows it to script/source/Interop tests.
 Explicit source/pack paths and Development follow [Building](BUILDING.md).
 Add `-HostTests -JvmLibrary "<absolute-jvm-library>" -JavaHome "<jdk>"
 -AndroidSdkRoot "<sdk>"` to include managed behavior, game information, actual JVM
 JNI and callback Java/DEX fixtures. On Linux it also runs the bootstrap, logging and
-deployment suites above; on Windows run those through WSL. HostTests is explicit so
+deployment suites above. HostTests is explicit so
 script-only checks do not require a JVM, Android SDK or NDK. It does not implicitly run
 Patcher, devices or a CoreCLR source build. Shared managed changes need desktop validation; runtime/packaging changes
 need both Android and Bionic builds sequentially because staging is shared.

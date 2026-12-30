@@ -1,6 +1,6 @@
 # Contributing
 
-The CLI and GUI must use the same `LemonLoader.Patcher.Core` pipeline. Keep APK
+The CLI uses the `LemonLoader.Patcher.Core` pipeline. Keep APK
 ZIP handling, directory handling, Interop generation, payload assembly, and
 optional post-processing as distinct responsibilities; do not duplicate patch
 behavior in a front end.
@@ -20,8 +20,7 @@ when optimizing either path.
 ## Repository organization
 
 Core owns file formats, input validation, generation, payload composition,
-transactions and tool execution. CLI owns syntax/output/exit codes; GUI owns
-interaction and presentation. Both use the same Core operations. Keep code in the
+transactions and tool execution. CLI owns syntax/output/exit codes. Keep code in the
 existing src/<project>/ and tests/<project>/ layout; the responsibility table below
 identifies the Core modules. Do not create a service layer or project for one wrapper.
 
@@ -108,7 +107,6 @@ require rebuilding or moving an existing tag.
 
 ```powershell
 pwsh -NoProfile -File scripts/test.ps1
-dotnet run --project src/LemonLoader.Patcher.GUI
 ```
 
 Tests use generated fixtures. Do not commit APKs, decoded applications, Interop
@@ -124,7 +122,6 @@ Select the smallest relevant entry before running tests:
 | --- | --- |
 | Documentation/comments | Facts, links, command paths and diff; no product build |
 | Core or CLI behavior | `dotnet run --project tests/LemonLoader.Patcher.Tests/LemonLoader.Patcher.Tests.csproj -c Release` |
-| GUI behavior | `dotnet run --project tests/LemonLoader.Patcher.GUI.Tests -c Release` |
 | Script/dependency selection | The affected script fixture; use the script suite for shared helper changes |
 | Payload format or release | Producer/consumer archive checks and the maintained full CI/release gates |
 
@@ -156,20 +153,12 @@ existing consumer cannot safely interpret the new semantics.
 ```powershell
 pwsh -NoProfile -File scripts/setup-dependencies.ps1
 pwsh -NoProfile -File scripts/publish.ps1
-[xml]$properties = Get-Content Directory.Build.props -Raw
-pwsh -NoProfile -File scripts/package-release.ps1 `
-    -Version "v$($properties.Project.PropertyGroup.Version)"
+pwsh -NoProfile -File scripts/package-release.ps1
 ```
 
-Use `-CliOnly` on both scripts to skip GUI publishing and packaging, as in Patcher CI.
-Publishing builds both RIDs by default; pass the same Runtime to publishing and
-packaging to select one. Per-RID output under Output/Releases contains independent
-CLI and GUI directories, each with its own Tools/Il2CppInterop and legal files.
-Packaging emits separate GUI/CLI archives with the executable at archive root;
-each extracted directory can move independently. Archives/checksums go to Output/Packages/<tag>.
-Both front ends bundle managed assemblies and runtime configuration into their
-executables. GUI native graphics libraries remain adjacent files, avoiding
-startup extraction. Bundled generator dependencies remain in Tools/Il2CppInterop.
+Publishing stages the Linux x64 CLI in `Output/Releases/linux-x64/CLI` with
+`Tools/Il2CppInterop`, LICENSE and NOTICE. Packaging writes the archive and
+checksums to `Output/Packages/<tag>` using the repository VERSION.
 Staging is fresh and replacement atomic. Formal publish requires clean product
 and generator sources; AllowDirtySource is private local development only.
 
@@ -198,10 +187,6 @@ External-tool deadlines cover exit and stdout/stderr draining. Cancellation kill
 the process tree while the direct child remains alive; already detached/reparented
 descendants cannot be discovered after its exit. The normal tests exercise the
 inherited-pipe case. Front ends never duplicate Core behavior.
-Headless GUI tests cover automatic output names, preserving explicit output and
-prior logs on validation errors, bounded log rows and command layout at minimum
-window size. Rendering screenshots and real tool sessions complement these tests.
-
 ## Publication audit
 
 Use a reviewed Gitleaks executable and the exact generator source used for the

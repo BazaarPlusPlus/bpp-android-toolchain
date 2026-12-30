@@ -20,12 +20,12 @@ if (Test-Path -LiteralPath $legacyFixture) { throw 'Callback fixture path is alr
 try {
     & $build -AndroidSdkRoot $AndroidSdkRoot -JavaHome $JavaHome
     $before = (Get-FileHash (Join-Path $out 'classes.dex') -Algorithm SHA256).Hash
-    $suffix = if ($IsWindows) { '.exe' } else { '' }
-    & (Join-Path $JavaHome "bin/javac$suffix") --release 8 -encoding UTF-8 -g:none -d $stage `
+
+    & (Join-Path $JavaHome "bin/javac") --release 8 -encoding UTF-8 -g:none -d $stage `
         (Join-Path $root 'MelonLoader/Android/Java/NativeCallback.java') `
         (Join-Path $root 'tests/Android/JniHost/NativeCallbackTests.java')
     if ($LASTEXITCODE) { throw 'Callback Java fixture compilation failed.' }
-    & (Join-Path $JavaHome "bin/java$suffix") -Xcheck:jni -cp $stage NativeCallbackTests
+    & (Join-Path $JavaHome "bin/java") -Xcheck:jni -cp $stage NativeCallbackTests
     if ($LASTEXITCODE) { throw 'Callback proxy regression failed.' }
     New-Item -ItemType Directory -Path (Split-Path $legacyFixture) -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $stage 'NativeCallbackTests.class') -Destination $legacyFixture

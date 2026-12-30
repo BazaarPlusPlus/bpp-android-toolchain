@@ -106,23 +106,8 @@ try {
 
     $cpp2Il = $null
     if ([string]::IsNullOrWhiteSpace($Cpp2IlAssembliesPath)) {
-        $cpp2IlHash = "663fb432433b4371fd1ee0ebc321a8fff2a9aac5ac4230c843f9e03ddee4e04c"
         if ([string]::IsNullOrWhiteSpace($Cpp2IlPath)) {
-            if (-not $IsWindows) {
-                throw "The pinned Cpp2IL artifact is Windows-only. Pass -Cpp2IlPath for the current host, or supply -Cpp2IlAssembliesPath."
-            }
-            $cpp2IlToolRoot = Join-Path $repositoryRoot "Output/Tools/Cpp2IL/$Cpp2IlVersion"
-            New-Item -ItemType Directory -Force -Path $cpp2IlToolRoot | Out-Null
-            $Cpp2IlPath = Join-Path $cpp2IlToolRoot "Cpp2IL.exe"
-            if (-not (Test-Path -LiteralPath $Cpp2IlPath -PathType Leaf)) {
-                $cpp2IlUrl = "https://github.com/SamboyCoding/Cpp2IL/releases/download/" +
-                    "$Cpp2IlVersion/Cpp2IL-$Cpp2IlVersion-Windows.exe"
-                Invoke-WebRequest -Uri $cpp2IlUrl -OutFile $Cpp2IlPath -UseBasicParsing
-            }
-            $actualCpp2IlHash = (Get-FileHash -LiteralPath $Cpp2IlPath -Algorithm SHA256).Hash
-            if ($actualCpp2IlHash -ne $cpp2IlHash) {
-                throw "Pinned Cpp2IL executable hash mismatch at '$Cpp2IlPath'."
-            }
+            throw "Pass -Cpp2IlPath for the current host, or supply -Cpp2IlAssembliesPath."
         }
 
         $cpp2Il = [System.IO.Path]::GetFullPath($Cpp2IlPath)

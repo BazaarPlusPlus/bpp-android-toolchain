@@ -17,8 +17,8 @@ if ([string]::IsNullOrWhiteSpace($RuntimeRepository) -xor [string]::IsNullOrWhit
     throw 'RuntimeRepository and RuntimeUpstreamBase must be provided together.'
 }
 $runtimeRoot = if ($RuntimeRepository) { [IO.Path]::GetFullPath($RuntimeRepository).TrimEnd([IO.Path]::DirectorySeparatorChar) } else { $null }
-$comparison = if ($IsWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
-$comparer = if ($IsWindows) { [StringComparer]::OrdinalIgnoreCase } else { [StringComparer]::Ordinal }
+$comparison = [StringComparison]::Ordinal
+$comparer = [StringComparer]::Ordinal
 $seen = [Collections.Generic.HashSet[string]]::new($comparer)
 $repositories = [Collections.Generic.List[object]]::new()
 function Add-RepositoryTree([string]$Path) {

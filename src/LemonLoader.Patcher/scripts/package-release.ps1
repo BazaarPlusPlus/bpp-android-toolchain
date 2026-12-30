@@ -1,17 +1,10 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+(?:[-.][A-Za-z0-9.-]+)?$')]
-    [string]$Version,
-
-    [switch]$CliOnly,
-
-    [ValidateSet("win-x64", "linux-x64")]
-    [string[]]$Runtime = @("win-x64", "linux-x64")
+    [string]$Version
 )
 
 $ErrorActionPreference = "Stop"
-Add-Type -AssemblyName System.IO.Compression
-Add-Type -AssemblyName System.IO.Compression.FileSystem
 Add-Type -AssemblyName System.Formats.Tar
 
 $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
@@ -24,25 +17,24 @@ $packageRoot = Join-Path $packageBase $Version
 
 . (Join-Path $PSScriptRoot 'common/Paths.ps1')
 
-function Get-RequiredEntries([string]$RuntimeIdentifier, [string]$Application) {
-    $suffix = if ($RuntimeIdentifier -eq "win-x64") { ".exe" } else { "" }
+function Get-RequiredEntries {
     return @(
         "LICENSE",
         "NOTICE",
-        "LemonLoader.Patcher.$Application$suffix",
+        "LemonLoader.Patcher.CLI",
         "Tools/Il2CppInterop/Il2CppInterop.CLI.dll",
         "Tools/Il2CppInterop/lemonloader-il2cppinterop.json"
     )
 }
 
-function Assert-PublishTree([string]$Path, [string]$RuntimeIdentifier, [string]$Application) {
+function Assert-PublishTree([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
-        throw "Published runtime '$RuntimeIdentifier' was not found at '$Path'."
+        throw "Published runtime 'linux-x64' was not found at '$Path'."
     }
-    foreach ($relativePath in Get-RequiredEntries $RuntimeIdentifier $Application) {
+    foreach ($relativePath in Get-RequiredEntries) {
         $required = Join-Path $Path ($relativePath.Replace('/', [IO.Path]::DirectorySeparatorChar))
         if (-not (Test-Path -LiteralPath $required -PathType Leaf)) {
-            throw "Published runtime '$RuntimeIdentifier' is missing '$relativePath'."
+            throw "Published runtime 'linux-x64' is missing '$relativePath'."
         }
     }
     $bundledRelease = Get-ChildItem -LiteralPath $Path -Recurse -File -Force |
@@ -59,44 +51,6 @@ function Assert-PublishTree([string]$Path, [string]$RuntimeIdentifier, [string]$
     }
 }
 
-function Assert-Zip([string]$Path, [string]$RuntimeIdentifier, [string]$Application) {
-    $archive = [IO.Compression.ZipFile]::OpenRead($Path)
-    try {
-        $entries = $archive.Entries |
-            Where-Object { -not [string]::IsNullOrEmpty($_.Name) } |
-            ForEach-Object { $_.FullName.Replace('\', '/') }
-        foreach ($required in Get-RequiredEntries $RuntimeIdentifier $Application) {
-            if ($required -cnotin $entries) {
-                throw "Archive '$Path' is missing '$required'."
-            }
-        }
-    }
-    finally {
-        $archive.Dispose()
-    }
-}
-
-function New-WindowsArchive([string]$SourceRoot, [string]$Destination) {
-    $files = @{}
-    foreach ($file in Get-ChildItem -LiteralPath $SourceRoot -Recurse -File -Force) {
-        $files[[IO.Path]::GetRelativePath($SourceRoot, $file.FullName).Replace('\', '/')] = $file.FullName
-    }
-    [string[]]$names = @($files.Keys)
-    [Array]::Sort($names, [StringComparer]::Ordinal)
-    $archive = [IO.Compression.ZipFile]::Open($Destination, [IO.Compression.ZipArchiveMode]::Create)
-    try {
-        foreach ($name in $names) {
-            $entry = $archive.CreateEntry($name, [IO.Compression.CompressionLevel]::Optimal)
-            $entry.LastWriteTime = [DateTimeOffset]::new(2020, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
-            $input = [IO.File]::OpenRead($files[$name])
-            try {
-                $output = $entry.Open()
-                try { $input.CopyTo($output) } finally { $output.Dispose() }
-            } finally { $input.Dispose() }
-        }
-    } finally { $archive.Dispose() }
-}
-
 function New-LinuxArchive([string]$SourceRoot, [string]$Destination) {
     $regularMode = [System.IO.UnixFileMode](
         [System.IO.UnixFileMode]::UserRead -bor [System.IO.UnixFileMode]::UserWrite -bor
@@ -104,11 +58,6 @@ function New-LinuxArchive([string]$SourceRoot, [string]$Destination) {
     $executableMode = [System.IO.UnixFileMode](
         $regularMode -bor [System.IO.UnixFileMode]::UserExecute -bor
         [System.IO.UnixFileMode]::GroupExecute -bor [System.IO.UnixFileMode]::OtherExecute)
-    $executables = [Collections.Generic.HashSet[string]]::new(
-        [string[]]@(
-            "LemonLoader.Patcher.CLI",
-            "LemonLoader.Patcher.GUI"),
-        [StringComparer]::Ordinal)
     $timestamp = [DateTimeOffset]::new(2020, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
 
     $fileOutput = [IO.File]::Create($Destination)
@@ -140,7 +89,7 @@ function New-LinuxArchive([string]$SourceRoot, [string]$Destination) {
                         $entry.AccessTime = $timestamp
                         $entry.ChangeTime = $timestamp
                     }
-                    $entry.Mode = if ($executables.Contains($relativePath)) {
+                    $entry.Mode = if ($relativePath -ceq 'LemonLoader.Patcher.CLI') {
                         $executableMode
                     }
                     else {
@@ -210,60 +159,27 @@ if (Test-Path -LiteralPath $packageRoot) {
 }
 New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
 
-$applications = if ($CliOnly) { 'CLI' } else { 'GUI', 'CLI' }
-$assets = [Collections.Generic.List[string]]::new()
 try {
-    foreach ($runtimeIdentifier in $Runtime) {
-      foreach ($application in $applications) {
-        $runtimeRoot = Join-Path $releaseRoot "$runtimeIdentifier/$application"
-        Assert-PublishTree -Path $runtimeRoot -RuntimeIdentifier $runtimeIdentifier -Application $application
-
-        if ($runtimeIdentifier -eq "win-x64") {
-            $asset = Join-Path $packageRoot "LemonLoader.Patcher.$application-win-x64.zip"
-            New-WindowsArchive -SourceRoot $runtimeRoot -Destination $asset
-            Assert-Zip -Path $asset -RuntimeIdentifier $runtimeIdentifier -Application $application
+    $runtimeRoot = Join-Path $releaseRoot 'linux-x64/CLI'
+    Assert-PublishTree -Path $runtimeRoot
+    $asset = Join-Path $packageRoot 'bpp-android-patcher-linux-x64.tar.gz'
+    New-LinuxArchive -SourceRoot $runtimeRoot -Destination $asset
+    $archiveEntries = @(Read-LinuxArchive -Path $asset)
+    foreach ($required in Get-RequiredEntries) {
+        if ($required -cnotin $archiveEntries.Name) {
+            throw "Archive '$asset' is missing '$required'."
         }
-        else {
-            $asset = Join-Path $packageRoot $(if ($application -eq 'CLI') { 'bpp-android-patcher-linux-x64.tar.gz' } else { 'LemonLoader.Patcher.GUI-linux-x64.tar.gz' })
-            New-LinuxArchive -SourceRoot $runtimeRoot -Destination $asset
-            $archiveEntries = @(Read-LinuxArchive -Path $asset)
-            $entries = @($archiveEntries | ForEach-Object Name)
-            foreach ($required in Get-RequiredEntries $runtimeIdentifier $application) {
-                if ($required -cnotin $entries) {
-                    throw "Archive '$asset' is missing '$required'."
-                }
-            }
-            foreach ($executable in @("LemonLoader.Patcher.$application")) {
-                $entry = $archiveEntries | Where-Object Name -CEQ $executable
-                if ($null -eq $entry -or
-                    ($entry.Mode -band [System.IO.UnixFileMode]::UserExecute) -eq 0) {
-                    throw "Archive '$asset' does not mark '$executable' executable."
-                }
-            }
-        }
-        $assets.Add($asset)
-      }
+    }
+    $cli = $archiveEntries | Where-Object Name -CEQ 'LemonLoader.Patcher.CLI'
+    if (($cli.Mode -band [System.IO.UnixFileMode]::UserExecute) -eq 0) {
+        throw "Archive '$asset' does not mark the CLI executable."
     }
 
-    $checksumPath = Join-Path $packageRoot "SHA256SUMS.txt"
-    $checksumLines = $assets |
-        Sort-Object { [IO.Path]::GetFileName($_) } |
-        ForEach-Object {
-            $hash = (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant()
-            $line = "$hash  $([IO.Path]::GetFileName($_))"
-            [IO.File]::WriteAllText("$_.sha256", $line + "`n", [Text.Encoding]::ASCII)
-            $line
-        }
-    [IO.File]::WriteAllText(
-        $checksumPath,
-        ($checksumLines -join "`n") + "`n",
-        [Text.Encoding]::ASCII)
-    $assets.Add($checksumPath)
-
-    Write-Host "Packaged LemonLoader.Patcher $Version release assets:"
-    foreach ($asset in $assets) {
-        Write-Host "  $asset"
-    }
+    $hash = (Get-FileHash -LiteralPath $asset -Algorithm SHA256).Hash.ToLowerInvariant()
+    $line = "$hash  $([IO.Path]::GetFileName($asset))`n"
+    [IO.File]::WriteAllText("$asset.sha256", $line, [Text.Encoding]::ASCII)
+    [IO.File]::WriteAllText((Join-Path $packageRoot 'SHA256SUMS.txt'), $line, [Text.Encoding]::ASCII)
+    Write-Host "Packaged LemonLoader.Patcher $Version at $asset"
 }
 catch {
     if (Test-Path -LiteralPath $packageRoot) {

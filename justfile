@@ -30,8 +30,8 @@ build-loader:
     cp src/LemonLoader/Output/Releases/bpp-android-loader-arm64.zip{,.sha256} artifacts/
 
 build-patcher:
-    cd src/LemonLoader.Patcher && pwsh -File scripts/publish.ps1 -Runtime linux-x64 -CliOnly
-    cd src/LemonLoader.Patcher && pwsh -File scripts/package-release.ps1 -Runtime linux-x64 -CliOnly
+    cd src/LemonLoader.Patcher && pwsh -File scripts/publish.ps1
+    cd src/LemonLoader.Patcher && pwsh -File scripts/package-release.ps1
     mkdir -p artifacts
     cp src/LemonLoader.Patcher/Output/Packages/v$(cat VERSION)/bpp-android-patcher-linux-x64.tar.gz{,.sha256} artifacts/
 

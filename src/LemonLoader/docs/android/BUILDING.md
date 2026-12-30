@@ -42,8 +42,7 @@ git rev-parse HEAD:src/<component>
 
 Loader assemblies use the toolchain commit. Vendored dependencies retain their upstream revision stamps.
 
-`Il2CppInterop.*` 1.5.1-ci.845 packages restore from `vendor/nupkgs`; all other
-packages come from nuget.org.
+Loader and the IL2CPP support module reference the projects in `src/Il2CppInterop` directly.
 
 Use the corresponding `-DobbySourceRoot`, `-Il2CppInteropSourceRoot`,
 `-HarmonyXSourceRoot`, `-MonoModSourceRoot` or `-JavaInteropSourceRoot` for a
@@ -123,23 +122,6 @@ The build rejects incorrect dependency revisions, dirty dependency source,
 non-AArch64 native files, glibc imports, ELF load alignment below `0x4000`,
 missing JNI or host exports, ambiguous runtime identity, incomplete Android
 cryptography files, and inconsistent hashes or manifests.
-
-Changes shared with desktop builds must also pass:
-
-```powershell
-dotnet build MelonLoader.sln --configuration Release -p:Platform=x64
-```
-
-For a compile-only desktop check, omit the bootstrap's automatic NativeAOT
-publish step:
-
-```powershell
-dotnet build MelonLoader.sln --configuration Release -p:Platform=x64 -p:SkipPublishAfterBuild=true
-```
-
-Use this narrower check when automatic publication fails with `Cross-OS native
-compilation is not supported`. It validates desktop compilation, not a published
-desktop bootstrap; report that limitation separately from Android verification.
 
 Hosted CI should consume published dependency and runtime artifacts. Source
 runtime builds remain a dedicated fork-maintenance workflow rather than part of

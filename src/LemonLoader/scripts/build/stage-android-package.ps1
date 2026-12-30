@@ -189,16 +189,6 @@ foreach ($deploymentDirectory in @("Mods", "Plugins", "UserLibs", "UserData")) {
         -Path (Join-Path $deploymentOutput $deploymentDirectory) | Out-Null
 }
 
-$desktopOnlyDirectories = @(
-    (Join-Path $melonOutput "Dependencies/MonoBleedingEdgePatches"),
-    (Join-Path $melonOutput "Dependencies/NetStandardPatches")
-)
-foreach ($desktopOnlyDirectory in $desktopOnlyDirectories) {
-    if (Test-Path -LiteralPath $desktopOnlyDirectory) {
-        Remove-Item -LiteralPath $desktopOnlyDirectory -Recurse -Force
-    }
-}
-
 if ($Configuration -eq "Release") {
     Get-ChildItem -LiteralPath $melonOutput -Filter "*.pdb" -File -Recurse |
         Remove-Item -Force
@@ -260,7 +250,6 @@ Get-ChildItem -LiteralPath $runtimeNative -File |
     Where-Object {
         $_.Extension -eq ".so" -and
         $_.Name -ne "libhostfxr.so" -and
-        ($_.Name -ne "libSystem.Security.Cryptography.Native.OpenSsl.so") -and
         ($Configuration -ne "Release" -or
             $_.Name -notin @("libmscordaccore.so", "libmscordbi.so"))
     } |

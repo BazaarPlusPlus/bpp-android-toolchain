@@ -13,8 +13,8 @@ caller-provided relative input paths use the current working directory.
 | test-cleanup.ps1 | Synthetic named-output cleanup and link/source protection |
 | test-dependencies.ps1 | Independent generator pins and non-mutating source setup |
 | test-publication-scan.ps1 | Scanner preflight fixtures; optional real Gitleaks history/archive tests |
-| test-release-packaging.ps1 | Synthetic cross-process Windows/Linux repacking, long filenames, modes and checksums |
-| publish.ps1 | Build CLI, GUI and pinned Interop tool into local per-RID outputs |
+| test-release-packaging.ps1 | Synthetic cross-process Linux repacking, long filenames, modes and checksums |
+| publish.ps1 | Build the Linux x64 CLI with its pinned Interop tool |
 | package-release.ps1 | Package published outputs and checksums, without uploading |
 | verify-apk-layout.ps1 | Validate an explicitly supplied APK layout |
 | verify-unstripping.ps1 | Validate restored Unity managed references |
@@ -34,9 +34,9 @@ Script syntax/helper and cleanup/publication fixtures run as part of test.ps1
 and do not require a containing workspace.
 
 Linux archives use GNU tar headers with fixed times/ownership and executable
-CLI/GUI modes. Same-toolchain repacking of unchanged files is checked across
+CLI mode. Same-toolchain repacking of unchanged files is checked across
 processes; historical PAX archives remain ordinary readable tar.gz inputs.
-Windows ZIP entries use ordinal file order and fixed times. Both archives include
+The archive includes
 published files, not empty directory scaffolding.
 
 Cleanup is restricted to this product. It preserves source caches, shared

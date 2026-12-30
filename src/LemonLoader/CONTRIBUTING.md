@@ -11,7 +11,7 @@ technical contract and [AGENTS.md](AGENTS.md) is the concise agent entry point.
 | MelonLoader/ | Managed lifecycle and Mod-facing interfaces |
 | MelonLoader/Android/ | Android/JNI hosting, peers, bindings, callbacks and UI dispatch |
 | MelonLoader.Bootstrap/Platforms/Android/Native/ | Native bootstrap, extraction, loader/runtime initialization |
-| Dependencies/SupportModules/, UnityUtilities/ | Unity-specific integration, separated from general hosting |
+| Dependencies/SupportModules/ | Unity-specific integration, separated from general hosting |
 | Dependencies/JavaInterop/ | Integration of the pinned upstream Java.Interop source |
 | eng/, global.json, Directory.Build*.props | Product-owned dependency, runtime and toolchain selection |
 | scripts/ | Reusable preparation, build, validation, device and cleanup operations |

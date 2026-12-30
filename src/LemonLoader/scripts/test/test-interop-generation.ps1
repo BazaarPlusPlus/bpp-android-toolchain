@@ -54,7 +54,7 @@ function dotnet {
 try {
     foreach ($path in @($inputRoot, $dummy, $unity, $root)) { Assert-Rejected @{ OutputPath = $path } }
     $linkedInput = Join-Path $root 'linked-input'
-    $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+    $linkType = 'SymbolicLink'
     New-Item -ItemType $linkType -Path $linkedInput -Target $inputRoot | Out-Null
     try { Assert-Rejected @{ InteropInputPath = $linkedInput; OutputPath = $inputRoot } }
     finally { Remove-Item -LiteralPath $linkedInput -Force }
