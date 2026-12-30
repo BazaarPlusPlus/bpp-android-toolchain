@@ -12,8 +12,6 @@ using MonoMod.Utils;
 using HarmonyLib;
 using MelonLoader.TinyJSON;
 using MelonLoader.InternalUtils;
-using AssetsTools.NET;
-using AssetsTools.NET.Extra;
 using MelonLoader.Lemons.Cryptography;
 using MelonLoader.Utils;
 
@@ -538,26 +536,6 @@ namespace MelonLoader
             => new(ptr);
         public static IntPtr GetNativeLibraryExport(this IntPtr ptr, string name)
             => NativeLibrary.GetExport(ptr, name);
-
-        public static ClassPackageFile LoadIncludedClassPackage(this AssetsManager assetsManager)
-        {
-			var asm = typeof(MelonUtils).Assembly;
-            var names = asm.GetManifestResourceNames();
-            string resourceName = null;
-            foreach (var name in names)
-                if (name.Contains("classdata"))
-                {
-                    resourceName = name;
-                    break;
-                }
-            if (string.IsNullOrEmpty(resourceName))
-                return null;
-
-            ClassPackageFile classPackage = null;
-            using (var stream = asm.GetManifestResourceStream(resourceName))
-                classPackage = assetsManager.LoadClassPackage(stream);
-            return classPackage;
-        }
 
         public static void SetConsoleTitle(string title)
         {

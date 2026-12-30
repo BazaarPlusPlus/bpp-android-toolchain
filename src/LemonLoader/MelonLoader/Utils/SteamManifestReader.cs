@@ -98,6 +98,9 @@ namespace MelonLoader.Utils
 
         private static string GetSteamInstallPath()
         {
+#if ANDROID
+            return null;
+#else
             if (!MelonUtils.IsWindows
                 || MelonUtils.IsUnderWineOrSteamProton())
                 return null;
@@ -113,6 +116,7 @@ namespace MelonLoader.Utils
                 return null;
 
             return installpathobj.ToString();
+#endif
         }
     }
 }

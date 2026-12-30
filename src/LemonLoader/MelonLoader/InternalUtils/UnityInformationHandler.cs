@@ -1,15 +1,10 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
-using AssetsTools.NET;
-using AssetsTools.NET.Extra;
 using MelonLoader.Logging;
 using MelonLoader.Utils;
-using UnityVersion = AssetRipper.Primitives.UnityVersion;
 
 namespace MelonLoader.InternalUtils
 {
@@ -17,10 +12,10 @@ namespace MelonLoader.InternalUtils
     {
         private const string DefaultInfo = "UNKNOWN";
 
-        public static string GameName { get; private set; }
-        public static string GameDeveloper { get; private set; }
+        public static string GameName { get; private set; } = string.Empty;
+        public static string GameDeveloper { get; private set; } = string.Empty;
         public static UnityVersion EngineVersion { get; private set; }
-        public static string GameVersion { get; private set; }
+        public static string GameVersion { get; private set; } = string.Empty;
 
         private static UnityVersion TryParse(string version)
         {
@@ -107,92 +102,26 @@ namespace MelonLoader.InternalUtils
 
         private static void ReadGameInfo(string gameDataPath)
         {
-            var assetsManager = new AssetsManager();
-#if ANDROID
-            Stream gameDataStream = null;
-#endif
-            try
+            foreach (var name in new[] { "globalgamemanagers", "mainData", "data.unity3d" })
             {
-                AssetsFileInstance instance;
-                string bundlePath = Path.Combine(gameDataPath, "globalgamemanagers");
-                if (!GameDataFileExists(bundlePath))
-                    bundlePath = Path.Combine(gameDataPath, "mainData");
+                var path = Path.Combine(gameDataPath, name);
+                if (!GameDataFileExists(path)) continue;
 
-                if (!GameDataFileExists(bundlePath))
+                var reader = new UnityGameReader();
+                try
                 {
-                    bundlePath = Path.Combine(gameDataPath, "data.unity3d");
-                    if (!GameDataFileExists(bundlePath))
-                        return;
-
-#if ANDROID
-                    gameDataStream = OpenGameDataFile(bundlePath);
-                    BundleFileInstance bundleFile = assetsManager.LoadBundleFile(gameDataStream, bundlePath);
-#else
-                    BundleFileInstance bundleFile = assetsManager.LoadBundleFile(bundlePath);
-#endif
-                    instance = assetsManager.LoadAssetsFileFromBundle(bundleFile, "globalgamemanagers");
+                    reader.Read(OpenGameDataFile(path), name == "data.unity3d");
                 }
-                else
-#if ANDROID
+                finally
                 {
-                    gameDataStream = OpenGameDataFile(bundlePath);
-                    instance = assetsManager.LoadAssetsFile(gameDataStream, bundlePath, true);
+                    // A readable revision is useful even when optional metadata is missing.
+                    if (EngineVersion == UnityVersion.MinVersion)
+                        EngineVersion = reader.Version;
                 }
-#else
-                    instance = assetsManager.LoadAssetsFile(bundlePath, true);
-#endif
-                if (instance == null)
-                    return;
-
-                if (!instance.file.Metadata.TypeTreeEnabled)
-                {
-                    assetsManager.LoadIncludedClassPackage();
-                    assetsManager.LoadClassDatabaseFromPackage(instance.file.Metadata.UnityVersion);
-                }
-
-                if (EngineVersion == UnityVersion.MinVersion)
-                    EngineVersion = TryParse(instance.file.Metadata.UnityVersion);
-
-                List<AssetFileInfo> assetFiles = instance.file.GetAssetsOfType(AssetClassID.PlayerSettings);
-                if (assetFiles.Count > 0)
-                {
-                    AssetFileInfo playerSettings = assetFiles.First();
-
-                    AssetTypeValueField playerSettings_baseField = assetsManager.GetBaseField(instance, playerSettings);
-                    if (playerSettings_baseField != null)
-                    {
-                        AssetTypeValueField bundleVersion = playerSettings_baseField.Get("bundleVersion");
-                        if (bundleVersion != null)
-                            GameVersion = bundleVersion.AsString;
-
-                        AssetTypeValueField companyName = playerSettings_baseField.Get("companyName");
-                        if (companyName != null)
-                            GameDeveloper = companyName.AsString;
-
-                        AssetTypeValueField productName = playerSettings_baseField.Get("productName");
-                        if (productName != null)
-                            GameName = productName.AsString;
-                    }
-                    else
-                    {
-                        MelonLogger.Warning("Unable to find PlayerSettings in globalgamemanagers. Possible out-dated classdata.tpk present. Using fallback method.");
-                    }
-                }
-            }
-            catch(Exception ex)
-            {
-                MelonDebug.Error(ex.ToString());
-            }
-            finally
-            {
-#if ANDROID
-                // AssetsTools reads field data lazily, including through bundle
-                // segment streams. Keep the source alive until all readers close.
-                try { assetsManager.UnloadAll(); }
-                finally { gameDataStream?.Dispose(); }
-#else
-                assetsManager.UnloadAll();
-#endif
+                GameDeveloper = reader.Company ?? string.Empty;
+                GameName = reader.Product ?? string.Empty;
+                GameVersion = reader.BundleVersion ?? string.Empty;
+                return;
             }
         }
 

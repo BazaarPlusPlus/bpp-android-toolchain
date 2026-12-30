@@ -23,7 +23,6 @@ component are authoritative. Exact revisions are in `eng/provenance.lock.json`.
 | Code | Location | License |
 |---|---|---|
 | plthook (Kubo Takehiro) | `src/LemonLoader/MelonLoader.Bootstrap/Platforms/Android/Native/third_party/plthook` | BSD-2-Clause |
-| SharpZipLib | `src/LemonLoader/MelonLoader/BackwardsCompatibility/ICSharpCode/SharpZipLib` | MIT |
 | TinyJSON | `src/LemonLoader/MelonLoader/BackwardsCompatibility/TinyJSON` | MIT |
 | Semver | `src/LemonLoader/MelonLoader/Semver` | MIT |
 | TypeNameHelper (.NET Foundation) | `src/HarmonyX/Harmony/Tools/TypeNameHelper.cs` | Apache-2.0 |

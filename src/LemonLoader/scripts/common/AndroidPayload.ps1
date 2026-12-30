@@ -3,8 +3,6 @@
 $script:LoaderFiles = @(
     'Dependencies/SupportModules/Il2Cpp.dll'
     'net6/0Harmony.dll'
-    'net6/AssetRipper.Primitives.dll'
-    'net6/AssetsTools.NET.dll'
     'net6/Il2CppInterop.Common.dll'
     'net6/Il2CppInterop.HarmonySupport.dll'
     'net6/Il2CppInterop.Runtime.dll'
@@ -96,9 +94,10 @@ function Assert-LoaderFiles {
     }
 }
 
-# Android 11.0.0-def004750b53 only. AssemblyRef closure of Loader, BPP and publisher
-# 13659 Interop, following used netstandard type forwards instead of rooting every
-# facade export. Unknown additions stay in the package until the next audit.
+# Android CoreCLR 11.0.0-def004750b53. AssemblyRefs and used type forwards from
+# Loader, BPP e4c1e2bc Android/Updater/UserLibs, publisher 13659 and play 13670.
+# ImageSharp is retired. The Windows Steam lookup is compiled out on Android.
+# Unknown additions stay in the package until the next audit.
 $script:UnusedDotnetFrameworkFiles = @(
     'Microsoft.CSharp.dll'
     'Microsoft.Extensions.Caching.Abstractions.dll'
@@ -110,6 +109,7 @@ $script:UnusedDotnetFrameworkFiles = @(
     'Microsoft.Extensions.Primitives.dll'
     'Microsoft.VisualBasic.Core.dll'
     'Microsoft.VisualBasic.dll'
+    'Microsoft.Win32.Registry.dll'
     'System.AppContext.dll'
     'System.ComponentModel.Annotations.dll'
     'System.ComponentModel.DataAnnotations.dll'
@@ -161,16 +161,19 @@ $script:UnusedDotnetFrameworkFiles = @(
     'System.Runtime.Serialization.Json.dll'
     'System.Runtime.Serialization.Xml.dll'
     'System.Runtime.Serialization.dll'
+    'System.Security.AccessControl.dll'
     'System.Security.Cryptography.Cng.dll'
     'System.Security.Cryptography.Csp.dll'
     'System.Security.Cryptography.Encoding.dll'
     'System.Security.Cryptography.OpenSsl.dll'
     'System.Security.Cryptography.X509Certificates.dll'
+    'System.Security.Principal.Windows.dll'
     'System.Security.Principal.dll'
     'System.Security.SecureString.dll'
     'System.Security.dll'
     'System.ServiceModel.Web.dll'
     'System.ServiceProcess.dll'
+    'System.Text.Encoding.CodePages.dll'
     'System.Text.Encoding.dll'
     'System.Threading.AccessControl.dll'
     'System.Threading.Overlapped.dll'
@@ -196,14 +199,18 @@ $script:RequiredDotnetFrameworkFiles = @(
     'System.Core.dll'
     'System.Data.Common.dll'
     'System.Drawing.Primitives.dll'
+    'System.Diagnostics.Process.dll'
+    'System.IO.FileSystem.Watcher.dll'
+    'System.IO.Pipes.dll'
+    # JIT compilation of HttpConnectionPool's ordinary send path resolves Quic.
     'System.Net.Quic.dll'
+    'System.Net.Requests.dll'
     'System.Private.CoreLib.dll'
     'System.Private.Xml.dll'
     'System.Private.Xml.Linq.dll'
     'System.Runtime.dll'
     'System.Runtime.Serialization.Formatters.dll'
     'System.Runtime.Serialization.Primitives.dll'
-    'System.Text.Encoding.CodePages.dll'
     'System.Transactions.Local.dll'
     'System.Xml.ReaderWriter.dll'
     'System.Xml.XDocument.dll'
