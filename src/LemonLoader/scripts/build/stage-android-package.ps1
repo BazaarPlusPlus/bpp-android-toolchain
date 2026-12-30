@@ -189,16 +189,6 @@ foreach ($deploymentDirectory in @("Mods", "Plugins", "UserLibs", "UserData")) {
         -Path (Join-Path $deploymentOutput $deploymentDirectory) | Out-Null
 }
 
-$desktopOnlyDirectories = @(
-    (Join-Path $melonOutput "Dependencies/MonoBleedingEdgePatches"),
-    (Join-Path $melonOutput "Dependencies/NetStandardPatches")
-)
-foreach ($desktopOnlyDirectory in $desktopOnlyDirectories) {
-    if (Test-Path -LiteralPath $desktopOnlyDirectory) {
-        Remove-Item -LiteralPath $desktopOnlyDirectory -Recurse -Force
-    }
-}
-
 if ($Configuration -eq "Release") {
     Get-ChildItem -LiteralPath $melonOutput -Filter "*.pdb" -File -Recurse |
         Remove-Item -Force

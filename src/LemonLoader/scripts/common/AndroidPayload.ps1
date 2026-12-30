@@ -25,8 +25,7 @@ $script:UnusedLoaderFiles = @(
     'net6/Newtonsoft.Json.dll'
     # Build tools, documentation and host metadata; the native host supplies its own assembly list.
     foreach ($directory in @('net6', 'Dependencies/SupportModules')) {
-        # The generator's executable has an extension only when it was built on Windows.
-        foreach ($suffix in @('.exe', '', '.dll', '.deps.json', '.runtimeconfig.json')) {
+        foreach ($suffix in @('', '.dll', '.deps.json', '.runtimeconfig.json')) {
             "$directory/JniEnvironmentGenerator$suffix"
         }
     }
@@ -34,7 +33,11 @@ $script:UnusedLoaderFiles = @(
     'net6/MelonLoader.deps.json'
     'net6/MelonLoader.NativeHost.deps.json'
     'net6/MelonLoader.xml'
+    'net6/Il2CppInterop.Common.xml'
+    'net6/Il2CppInterop.Runtime.xml'
+    'net6/Il2CppInterop.HarmonySupport.xml'
     # Il2CppInterop.Runtime uses TerraFX only for its Windows signature scanner.
+    'net6/TerraFX.Interop.Windows.dll'
     'Dependencies/SupportModules/TerraFX.Interop.Windows.dll'
     'Dependencies/SupportModules/Microsoft.Extensions.Logging.Abstractions.dll'
     # Shadowed by the shared runtime.
