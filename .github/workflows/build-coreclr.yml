@@ -1,0 +1,25 @@
+name: Rebuild CoreCLR
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  coreclr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/android
+      - name: Install native runtime prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm cmake ninja-build libicu-dev libssl-dev \
+            libkrb5-dev zlib1g-dev liblttng-ust-dev libunwind-dev
+      - run: bash runtime/coreclr/build-coreclr.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coreclr-android-arm64
+          path: artifacts/coreclr/
+          if-no-files-found: error

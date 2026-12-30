@@ -21,13 +21,13 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
-. (Join-Path $PSScriptRoot "..\common\AndroidDependencies.ps1")
+$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "../.."))
+. (Join-Path $PSScriptRoot "../common/AndroidDependencies.ps1")
 if ([string]::IsNullOrWhiteSpace($InteropInputPath)) {
-    $InteropInputPath = Join-Path $repositoryRoot "Output\InteropInput"
+    $InteropInputPath = Join-Path $repositoryRoot "Output/InteropInput"
 }
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
-    $OutputPath = Join-Path $repositoryRoot "Output\GeneratedInterop"
+    $OutputPath = Join-Path $repositoryRoot "Output/GeneratedInterop"
 }
 
 $inputRoot = [System.IO.Path]::GetFullPath($InteropInputPath)
@@ -35,7 +35,7 @@ $outputRoot = [System.IO.Path]::GetFullPath($OutputPath)
 function Test-ContainsPath([string]$ParentPath, [string]$ChildPath) {
     $relative = [IO.Path]::GetRelativePath($ParentPath, $ChildPath)
     return -not ([IO.Path]::IsPathRooted($relative) -or $relative -eq '..' -or
-        $relative.StartsWith('../') -or $relative.StartsWith('..\'))
+        $relative.StartsWith('..' + [IO.Path]::DirectorySeparatorChar))
 }
 function Assert-UnlinkedPath([string]$Path) {
     for ($current = [IO.Path]::GetFullPath($Path); $current; $current = [IO.Path]::GetDirectoryName($current)) {
@@ -111,7 +111,7 @@ try {
             if (-not $IsWindows) {
                 throw "The pinned Cpp2IL artifact is Windows-only. Pass -Cpp2IlPath for the current host, or supply -Cpp2IlAssembliesPath."
             }
-            $cpp2IlToolRoot = Join-Path $repositoryRoot "Output\Tools\Cpp2IL\$Cpp2IlVersion"
+            $cpp2IlToolRoot = Join-Path $repositoryRoot "Output/Tools/Cpp2IL/$Cpp2IlVersion"
             New-Item -ItemType Directory -Force -Path $cpp2IlToolRoot | Out-Null
             $Cpp2IlPath = Join-Path $cpp2IlToolRoot "Cpp2IL.exe"
             if (-not (Test-Path -LiteralPath $Cpp2IlPath -PathType Leaf)) {
@@ -167,7 +167,7 @@ try {
     if ([string]::IsNullOrWhiteSpace($UnityAssembliesPath)) {
         if ([string]::IsNullOrWhiteSpace($PatcherCliProject)) {
             $PatcherCliProject = Join-Path $repositoryRoot `
-                "..\LemonLoader.Patcher\src\LemonLoader.Patcher.CLI\LemonLoader.Patcher.CLI.csproj"
+                "../LemonLoader.Patcher/src/LemonLoader.Patcher.CLI/LemonLoader.Patcher.CLI.csproj"
         }
         $patcherCli = [System.IO.Path]::GetFullPath($PatcherCliProject)
         if (-not (Test-Path -LiteralPath $patcherCli -PathType Leaf)) {
@@ -175,7 +175,7 @@ try {
         }
 
         $UnityAssembliesPath = Join-Path $workRoot 'UnityDependencies'
-        $unityCache = Join-Path $repositoryRoot "Output\Tools\UnityDependencies"
+        $unityCache = Join-Path $repositoryRoot "Output/Tools/UnityDependencies"
         dotnet run --project $patcherCli --configuration Release -- `
             unity-dependencies `
             $UnityVersion `

@@ -24,18 +24,17 @@ if ([string]::IsNullOrWhiteSpace($AndroidNdkRoot)) {
     throw "Set ANDROID_NDK_ROOT or ANDROID_NDK_HOME to an Android NDK installation."
 }
 
-$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
-. (Join-Path $PSScriptRoot "..\common\AndroidDependencies.ps1")
+$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "../.."))
+. (Join-Path $PSScriptRoot "../common/AndroidDependencies.ps1")
 $dependencies = Get-AndroidDependencies -RepositoryRoot $repositoryRoot
-$outputDirectory = Join-Path $repositoryRoot "Output\$Configuration\linux-bionic-arm64"
+$outputDirectory = Join-Path $repositoryRoot "Output/$Configuration/linux-bionic-arm64"
 $debugType = if ($Configuration -eq "Release") { "None" } else { "Embedded" }
 $debugSymbols = if ($Configuration -eq "Release") { "false" } else { "true" }
 $loaderPathMap = "$repositoryRoot=/_/LemonLoader"
 & (Join-Path $PSScriptRoot 'build-android-callbacks.ps1')
 
-# Stamp assemblies with the locked component commits. Otherwise the SDK would
-# use the monorepo HEAD, changing every binary with each unrelated commit.
-$loaderRevision = (Get-LockedComponent -Name LemonLoader -RepositoryRoot $repositoryRoot).Revision
+$loaderRevision = & git -C $repositoryRoot rev-parse HEAD
+if ($LASTEXITCODE) { throw 'Could not resolve the toolchain commit.' }
 $JavaInteropSourceRoot = (Assert-AndroidDependencySource -Name Java.Interop `
     -RepositoryRoot $repositoryRoot -SourceRoot $JavaInteropSourceRoot).Path
 # Java.Interop.csproj is a Loader project over upstream source, so it carries the Loader commit.
@@ -58,8 +57,8 @@ function Invoke-AndroidMonoModBuild {
     $common = Assert-AndroidDependencySource -Name MonoMod.Common -RepositoryRoot $repositoryRoot `
         -SourceRoot (Join-Path $SourceRoot "MonoMod.Common") -AllowDirty:$AllowDirtyDependencies
 
-    $project = Join-Path $SourceRoot "MonoMod.RuntimeDetour\MonoMod.RuntimeDetour.csproj"
-    $output = Join-Path $repositoryRoot "Output\Dependencies\MonoMod\$version"
+    $project = Join-Path $SourceRoot "MonoMod.RuntimeDetour/MonoMod.RuntimeDetour.csproj"
+    $output = Join-Path $repositoryRoot "Output/Dependencies/MonoMod/$version"
     $staging = "$output.staging-$([Guid]::NewGuid().ToString('N'))"
     try {
         New-Item -ItemType Directory -Force -Path $staging | Out-Null
@@ -130,8 +129,8 @@ function Invoke-AndroidHarmonyXBuild {
         -SourceRoot $SourceRoot -AllowDirty:$AllowDirtyDependencies
     $SourceRoot = $source.Path
 
-    $project = Join-Path $SourceRoot "Harmony\Harmony.csproj"
-    $output = Join-Path $repositoryRoot "Output\Dependencies\HarmonyX\$version"
+    $project = Join-Path $SourceRoot "Harmony/Harmony.csproj"
+    $output = Join-Path $repositoryRoot "Output/Dependencies/HarmonyX/$version"
     $staging = "$output.staging-$([Guid]::NewGuid().ToString('N'))"
     try {
         New-Item -ItemType Directory -Force -Path $staging | Out-Null
@@ -192,7 +191,7 @@ $interop = Assert-AndroidDependencySource -Name Il2CppInterop -RepositoryRoot $r
 $Il2CppInteropSourceRoot = $interop.Path
 $interopPathMap = "$Il2CppInteropSourceRoot=/_/Il2CppInterop"
 $interopHarmonyProject = Join-Path $Il2CppInteropSourceRoot `
-    "Il2CppInterop.HarmonySupport\Il2CppInterop.HarmonySupport.csproj"
+    "Il2CppInterop.HarmonySupport/Il2CppInterop.HarmonySupport.csproj"
 if (-not (Test-Path -LiteralPath $interopHarmonyProject -PathType Leaf)) {
     throw "The modified Il2CppInterop source was not found at '$Il2CppInteropSourceRoot'."
 }
@@ -216,8 +215,8 @@ Assert-GeneratedCleanupPath -Path $managedTree -RepositoryRoot $repositoryRoot
 if (Test-Path -LiteralPath $managedTree) { Remove-Item -LiteralPath $managedTree -Recurse -Force }
 
 $projects = @(
-    "MelonLoader.NativeHost\MelonLoader.NativeHost.csproj",
-    "Dependencies\SupportModules\Il2Cpp\Il2Cpp.csproj"
+    "MelonLoader.NativeHost/MelonLoader.NativeHost.csproj",
+    "Dependencies/SupportModules/Il2Cpp/Il2Cpp.csproj"
 )
 
 foreach ($relativeProject in $projects) {
@@ -245,10 +244,10 @@ foreach ($relativeProject in $projects) {
 }
 
 $interopBin = Join-Path $Il2CppInteropSourceRoot "bin"
-$managedOutput = Join-Path $outputDirectory "MelonLoader\net6"
+$managedOutput = Join-Path $outputDirectory "MelonLoader/net6"
 Remove-Item -LiteralPath (Join-Path $managedOutput 'Java.Interop.xml') -Force -ErrorAction SilentlyContinue
 $monoModOutput = Join-Path $repositoryRoot `
-    "Output\Dependencies\MonoMod\$($dependencies.AndroidMonoModVersion)"
+    "Output/Dependencies/MonoMod/$($dependencies.AndroidMonoModVersion)"
 foreach ($monoModAssembly in @("MonoMod.RuntimeDetour.dll", "MonoMod.Utils.dll")) {
     $source = Join-Path $monoModOutput $monoModAssembly
     if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
@@ -257,28 +256,33 @@ foreach ($monoModAssembly in @("MonoMod.RuntimeDetour.dll", "MonoMod.Utils.dll")
     Copy-Item -LiteralPath $source -Destination $managedOutput -Force
 }
 $harmonyOutput = Join-Path $repositoryRoot `
-    "Output\Dependencies\HarmonyX\$($dependencies.AndroidHarmonyXVersion)"
+    "Output/Dependencies/HarmonyX/$($dependencies.AndroidHarmonyXVersion)"
 $harmonyAssembly = Join-Path $harmonyOutput "0Harmony.dll"
 if (-not (Test-Path -LiteralPath $harmonyAssembly -PathType Leaf)) {
     throw "The source-built HarmonyX assembly was not found at '$harmonyAssembly'."
 }
 Copy-Item -LiteralPath $harmonyAssembly -Destination $managedOutput -Force
-$monoModProbe = Join-Path $repositoryRoot `
-    "tests\Android\MonoModCoreClrProbe\MonoModCoreClrProbe.csproj"
-dotnet run --project $monoModProbe --configuration Release `
-    -p:Platform=x64 `
-    "-p:MonoModBuildRoot=$monoModOutput"
-if ($LASTEXITCODE -ne 0) {
-    throw "The MonoMod .NET 10 CoreCLR probe failed with exit code $LASTEXITCODE."
-}
-$harmonyProbe = Join-Path $repositoryRoot `
-    "tests\Android\HarmonyCoreClrProbe\HarmonyCoreClrProbe.csproj"
-dotnet run --project $harmonyProbe --configuration Release `
-    -p:Platform=x64 `
-    "-p:MonoModBuildRoot=$monoModOutput" `
-    "-p:HarmonyBuildRoot=$harmonyOutput"
-if ($LASTEXITCODE -ne 0) {
-    throw "The HarmonyX .NET 10 CoreCLR probe failed with exit code $LASTEXITCODE."
+# Apple Silicon denies the writable executable pages used by the host detour self-test.
+if ($IsMacOS -and [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64') {
+    Write-Warning 'Skipping MonoMod and Harmony host detour probes on Apple Silicon. Linux CI runs both.'
+} else {
+    $monoModProbe = Join-Path $repositoryRoot `
+        "tests/Android/MonoModCoreClrProbe/MonoModCoreClrProbe.csproj"
+    dotnet run --project $monoModProbe --configuration Release `
+        -p:Platform=x64 `
+        "-p:MonoModBuildRoot=$monoModOutput"
+    if ($LASTEXITCODE -ne 0) {
+        throw "The MonoMod .NET 10 CoreCLR probe failed with exit code $LASTEXITCODE."
+    }
+    $harmonyProbe = Join-Path $repositoryRoot `
+        "tests/Android/HarmonyCoreClrProbe/HarmonyCoreClrProbe.csproj"
+    dotnet run --project $harmonyProbe --configuration Release `
+        -p:Platform=x64 `
+        "-p:MonoModBuildRoot=$monoModOutput" `
+        "-p:HarmonyBuildRoot=$harmonyOutput"
+    if ($LASTEXITCODE -ne 0) {
+        throw "The HarmonyX .NET 10 CoreCLR probe failed with exit code $LASTEXITCODE."
+    }
 }
 foreach ($interopAssembly in @(
     @{ Name = "Il2CppInterop.Common"; Framework = "netstandard2.0" },
@@ -286,7 +290,7 @@ foreach ($interopAssembly in @(
     @{ Name = "Il2CppInterop.HarmonySupport"; Framework = "net6.0" })) {
     $assemblyName = $interopAssembly.Name
     $source = Join-Path $interopBin `
-        "$assemblyName\$($interopAssembly.Framework)\$assemblyName.dll"
+        "$assemblyName/$($interopAssembly.Framework)/$assemblyName.dll"
     if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
         throw "The modified $assemblyName assembly was not found at '$source'."
     }

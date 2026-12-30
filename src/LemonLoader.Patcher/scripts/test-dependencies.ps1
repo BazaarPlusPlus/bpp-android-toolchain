@@ -31,15 +31,15 @@ try {
     Invoke-FixtureGit $fixture @('add', 'src')
     Invoke-FixtureGit $fixture @('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--quiet', '-m', 'fixture')
     $tree = (& git -C $fixture rev-parse HEAD:src/Il2CppInterop).Trim()
-    $lock = Get-Content -LiteralPath (Join-Path $repositoryRoot '../../eng/components.lock.json') -Raw | ConvertFrom-Json
+    $lock = Get-Content -LiteralPath (Join-Path $repositoryRoot '../../eng/provenance.lock.json') -Raw | ConvertFrom-Json
     $interop = $lock.components | Where-Object name -CEQ 'Il2CppInterop'
     $interop.importedTree = $tree
-    $lockPath = Join-Path $fixture 'eng/components.lock.json'
+    $lockPath = Join-Path $fixture 'eng/provenance.lock.json'
     $lock | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $lockPath
     $resolved = Get-InteropDependency -RepositoryRoot $product
     Assert-Equal $source $resolved.SourceRoot
     Assert-Equal $interop.commit $resolved.Revision
-    Assert-Equal ($lock.components | Where-Object name -CEQ 'LemonLoader.Patcher').commit $resolved.PatcherRevision
+    Assert-Equal (& git -C $fixture rev-parse HEAD) $resolved.PatcherRevision
     Assert-Rejected { Get-InteropDependency -RepositoryRoot $product -SourceRoot $product }
     [IO.File]::WriteAllText($file, 'local work')
     Assert-Rejected { Get-InteropDependency -RepositoryRoot $product }

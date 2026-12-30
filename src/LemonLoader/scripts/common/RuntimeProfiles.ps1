@@ -13,43 +13,35 @@ function Test-BootstrapEmbeddedCrypto {
 
 function Get-RuntimeProfile {
     param([string]$Name, [string]$RepositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..')))
-    $config = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'eng/runtime-profiles.json') -Raw | ConvertFrom-Json
-    if ($config.formatVersion -ne 1) { throw 'Unsupported runtime profile configuration.' }
-    if (!$Name) { $Name = $config.defaultProfile }
-    $profile = $config.profiles.PSObject.Properties[$Name]
-    if (!$profile) { throw "Unknown runtime profile '$Name'." }
-    $value = $profile.Value
-    if ($value.rid -notin @('android-arm64','linux-bionic-arm64') -or
-        $value.revision -notmatch '^[0-9a-f]{40}$' -or
-        $value.version -notmatch '^\d+\.\d+\.\d+$' -or
-        $value.cryptoBackend -notin @('android-jni','openssl') -or
-        (($value.rid -eq 'android-arm64') -ne ($value.cryptoBackend -eq 'android-jni'))) {
-        throw "Invalid runtime profile '$Name'."
+    if ($Name -and $Name -cne 'android') { throw "Unknown runtime profile '$Name'." }
+    $config = Get-Content (Join-Path $RepositoryRoot '../../eng/toolchain.lock.json') -Raw | ConvertFrom-Json
+    $value = $config.coreclr
+    if ($config.formatVersion -ne 1 -or $value.rid -cne 'android-arm64' -or
+        $value.upstreamCommit -cnotmatch '^[0-9a-f]{40}$' -or
+        $value.packSourceRevision -cnotmatch '^[0-9a-f]{40}$' -or
+        $value.version -notmatch '^\d+\.\d+\.\d+$' -or $value.cryptoBackend -cne 'android-jni') {
+        throw 'Invalid runtime profile.'
     }
-    if ($config.archiveRevision -cnotmatch '^[0-9a-f]{40}$') { throw 'Invalid runtime archive revision.' }
-    $value | Add-Member -NotePropertyName name -NotePropertyValue $Name
-    # The source archive is a new root commit with the pinned revision's source.
-    $value | Add-Member -NotePropertyName archiveRevision -NotePropertyValue $config.archiveRevision
+    $value | Add-Member name android
+    $value | Add-Member revision $value.upstreamCommit
     return $value
 }
 
 function Get-RuntimeRepositoryUrl {
     param([string]$RepositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..')))
-    $config = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'eng/runtime-profiles.json') -Raw | ConvertFrom-Json
+    $url = (Get-RuntimeProfile -RepositoryRoot $RepositoryRoot).upstreamRepo
     $uri = $null
-    if ($config.formatVersion -ne 1 -or
-        ![Uri]::TryCreate([string]$config.repositoryUrl, [UriKind]::Absolute, [ref]$uri) -or
-        $uri.Scheme -ne 'https') {
-        throw 'Runtime repositoryUrl must be an absolute HTTPS URL.'
+    if (![Uri]::TryCreate($url, [UriKind]::Absolute, [ref]$uri) -or $uri.Scheme -ne 'https') {
+        throw 'Runtime repository must be an absolute HTTPS URL.'
     }
-    return [string]$config.repositoryUrl
+    return $url
 }
 
 function Get-RuntimeSourceRoot {
     param([Parameter(Mandatory)]$Profile,
           [string]$RepositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..')),
           [string]$SourceRoot)
-    return Get-PinnedSourceRoot -Name dotnet-runtime -Revision $Profile.archiveRevision, $Profile.revision `
+    return Get-PinnedSourceRoot -Name dotnet-runtime -Revision $Profile.revision `
         -RepositoryRoot $RepositoryRoot -SourceRoot $SourceRoot
 }
 
@@ -85,7 +77,7 @@ function Install-RuntimeProfilePack {
 function Get-RuntimeProfileSelection {
     param([string]$Name)
 
-    $names = if ($Name -eq 'all') { @('android', 'bionic') } else { @($Name) }
+    $names = if ($Name -eq 'all') { @('android') } else { @($Name) }
     foreach ($selected in $names) {
         Get-RuntimeProfile -Name $selected
     }
@@ -113,7 +105,7 @@ function Test-RuntimeProfilePack {
     $engine = Join-Path $Root 'native/libcoreclr.so'
     $engineHash = (Get-FileHash -LiteralPath $engine).Hash.ToLowerInvariant()
     if ($provenance.sourceRevision -notmatch '^[0-9a-f]{40}$' -or
-        (!$Development -and ($provenance.developmentBuild -or $provenance.sourceRevision -cne $Profile.revision))) {
+        (!$Development -and ($provenance.developmentBuild -or $provenance.sourceRevision -cnotin @($Profile.revision, $Profile.packSourceRevision)))) {
         throw 'Runtime source differs from the locked profile; explicit development mode is required.'
     }
     if ($provenance.formatVersion -ne 2 -or $provenance.backend -cne 'coreclr' -or
@@ -131,13 +123,8 @@ function Test-RuntimeProfilePack {
     if (!(Test-Path -LiteralPath $coreLib -PathType Leaf) -or (Get-Item -LiteralPath $coreLib).Length -eq 0) {
         throw 'Runtime pack has no CoreLib.'
     }
-    if ($Profile.cryptoBackend -eq 'openssl') {
-        $required += @('native/libSystem.Security.Cryptography.Native.OpenSsl.so','native/libssl.so','native/libcrypto.so','licenses/OpenSSL/LICENSE.txt')
-        $forbidden = 'native/libSystem.Security.Cryptography.Native.Android.so'
-    } else {
-        $required += @('native/libSystem.Security.Cryptography.Native.Android.so','native/lemonloader-coreclr-crypto.dex')
-        $forbidden = 'native/libSystem.Security.Cryptography.Native.OpenSsl.so'
-    }
+    $required += @('native/libSystem.Security.Cryptography.Native.Android.so','native/lemonloader-coreclr-crypto.dex')
+    $forbidden = 'native/libSystem.Security.Cryptography.Native.OpenSsl.so'
     foreach ($file in $required) {
         $path = Join-Path $Root $file
         if (!(Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Item -LiteralPath $path).Length -eq 0) {

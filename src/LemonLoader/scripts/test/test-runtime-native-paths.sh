@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 repository=$(cd "$(dirname "$0")/../.." && pwd)
-tools="${ANDROID_NDK_ROOT:?}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+host=linux-x86_64
+if [[ $(uname) == Darwin ]]; then host=darwin-x86_64; fi
+tools="${ANDROID_NDK_ROOT:?}/toolchains/llvm/prebuilt/$host/bin"
 fixture=$(mktemp -d)
 trap 'rm -rf -- "$fixture"' EXIT
 mkdir -p "$fixture/source" "$fixture/pack/native"

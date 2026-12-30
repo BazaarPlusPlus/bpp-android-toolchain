@@ -38,7 +38,7 @@ try {
     foreach ($helper in @('AndroidDependencies.ps1', 'RuntimeProfiles.ps1')) {
         Copy-Item -LiteralPath (Join-Path $repositoryRoot "scripts/common/$helper") -Destination (Join-Path $product 'scripts/common')
     }
-    Copy-Item -LiteralPath (Join-Path $repositoryRoot 'eng/runtime-profiles.json') -Destination (Join-Path $product 'eng')
+    Write-Fixture (Join-Path $monorepo 'eng/toolchain.lock.json') (Get-Content (Join-Path $repositoryRoot '../../eng/toolchain.lock.json') -Raw)
     foreach ($name in @('test-scripts.ps1', 'test-source-dependencies.ps1')) {
         Write-Fixture (Join-Path $product "scripts/test/$name") @'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
@@ -51,16 +51,16 @@ param($Configuration, $RuntimeProfile, $AndroidNdkRoot, $CoreClrRuntimePackRoot,
     $DobbySourceRoot, $Il2CppInteropSourceRoot, $HarmonyXSourceRoot, $MonoModSourceRoot, [switch]$Development)
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $PSBoundParameters | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'Output/build-args.json')
-$config = Get-Content -LiteralPath (Join-Path $root 'eng/runtime-profiles.json') -Raw | ConvertFrom-Json
-if (Test-Path (Join-Path $root 'Output/wrong-stage')) { $RuntimeProfile = 'android' }
-$profile = $config.profiles.$RuntimeProfile
+$config = Get-Content -LiteralPath (Join-Path $root '../../eng/toolchain.lock.json') -Raw | ConvertFrom-Json
+if (Test-Path (Join-Path $root 'Output/wrong-stage')) { $config.coreclr.rid = 'invalid' }
+$profile = $config.coreclr
 $package = Join-Path $root 'Output/Release/linux-bionic-arm64/package'
 [void][IO.Directory]::CreateDirectory($package)
 @{runtimeRid=$profile.rid;developmentBuild=[bool]$Development} |
     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $package 'lemonloader-release.json')
 $directory = if ($Development) { 'DevelopmentReleases' } else { 'Releases' }
 [void][IO.Directory]::CreateDirectory((Join-Path $root "Output/$directory"))
-[IO.File]::WriteAllText((Join-Path $root "Output/$directory/LemonLoader-runtime-$RuntimeProfile-arm64.zip"), 'synthetic archive bytes')
+[IO.File]::WriteAllText((Join-Path $root "Output/$directory/bpp-android-loader-arm64.zip"), 'synthetic archive bytes')
 [IO.File]::AppendAllText((Join-Path $root 'Output/calls.txt'), "build`n")
 '@
     Write-Fixture (Join-Path $product 'scripts/test/test-android-callbacks.ps1') @'
@@ -80,7 +80,7 @@ $manifest = Get-Content (Join-Path $root 'Output/Release/linux-bionic-arm64/pack
 $profile = Get-RuntimeProfileSelection -Name all | Where-Object rid -CEQ $manifest.runtimeRid
 $directory = if ($manifest.developmentBuild) { 'DevelopmentReleases' } else { 'Releases' }
 if (Test-Path (Join-Path $root 'Output/change-repack')) {
-    [IO.File]::AppendAllText((Join-Path $root "Output/$directory/LemonLoader-runtime-$($profile.name)-arm64.zip"), 'changed')
+    [IO.File]::AppendAllText((Join-Path $root "Output/$directory/bpp-android-loader-arm64.zip"), 'changed')
 }
 [IO.File]::AppendAllText((Join-Path $root 'Output/calls.txt'), "repack`n")
 '@
@@ -88,7 +88,7 @@ if (Test-Path (Join-Path $root 'Output/change-repack')) {
     $tree = (& git -C $monorepo rev-parse 'HEAD:src/Il2CppInterop').Trim()
     $lock = @{ formatVersion = 1; components = @(@{ name = 'Il2CppInterop'; path = 'src/Il2CppInterop';
         commit = 'a' * 40; originalTree = $tree; importedTree = $tree }) }
-    Write-Fixture (Join-Path $monorepo 'eng/components.lock.json') ($lock | ConvertTo-Json -Depth 5)
+    Write-Fixture (Join-Path $monorepo 'eng/provenance.lock.json') ($lock | ConvertTo-Json -Depth 5)
     $null = Commit-Fixture $monorepo
     $dotnetLog = [Collections.Generic.List[string]]::new()
     $dotnetExit = 0
@@ -99,9 +99,9 @@ if (Test-Path (Join-Path $root 'Output/change-repack')) {
     $entry = Join-Path $product 'scripts/verify.ps1'
     $common = @{ AndroidNdkRoot='ndk with spaces'; CoreClrRuntimePackRoot='reviewed pack';
         DobbySourceRoot='dobby source'; HarmonyXSourceRoot='harmony source'; MonoModSourceRoot='monomod source' }
-    & $entry @common -RuntimeProfile bionic -Development
+    & $entry @common -RuntimeProfile android -Development
     $arguments = Get-Content (Join-Path $product 'Output/build-args.json') -Raw | ConvertFrom-Json
-    if ($arguments.RuntimeProfile -cne 'bionic' -or !$arguments.Development.IsPresent -or
+    if ($arguments.RuntimeProfile -cne 'android' -or !$arguments.Development.IsPresent -or
         $arguments.Il2CppInteropSourceRoot -cne $source -or $arguments.CoreClrRuntimePackRoot -cne 'reviewed pack' -or
         $arguments.DobbySourceRoot -cne 'dobby source' -or $arguments.HarmonyXSourceRoot -cne 'harmony source' -or
         $arguments.MonoModSourceRoot -cne 'monomod source' -or $arguments.AndroidNdkRoot -cne 'ndk with spaces') {
@@ -111,7 +111,7 @@ if (Test-Path (Join-Path $root 'Output/change-repack')) {
         !$dotnetLog[2].StartsWith('build|')) { throw 'Verification did not use selected sources and desktop boundary.' }
     Reject { & $entry -RuntimeProfile legacy -SkipDesktop } ''
     & $entry -RuntimeProfile android -SkipDesktop
-    if (!(Test-Path (Join-Path $product 'Output/Releases/LemonLoader-runtime-android-arm64.zip'))) {
+    if (!(Test-Path (Join-Path $product 'Output/Releases/bpp-android-loader-arm64.zip'))) {
         throw 'Android verification selected the wrong archive.'
     }
     $before = [IO.File]::ReadAllText((Join-Path $product 'Output/build-args.json'))
@@ -147,10 +147,10 @@ if (Test-Path (Join-Path $root 'Output/change-repack')) {
     Reject { & $entry -Il2CppInteropSourceRoot $source -Development -SkipAndroid -SkipDesktop } 'exit code 7'
     $dotnetExit = 0
     Write-Fixture (Join-Path $product 'Output/wrong-stage') 'fixture'
-    Reject { & $entry -RuntimeProfile bionic -Il2CppInteropSourceRoot $source -Development -SkipDesktop } 'Staged release does not match'
+    Reject { & $entry -RuntimeProfile android -Il2CppInteropSourceRoot $source -Development -SkipDesktop } 'Staged release does not match'
     [IO.File]::Delete((Join-Path $product 'Output/wrong-stage'))
     Write-Fixture (Join-Path $product 'Output/change-repack') 'fixture'
-    Reject { & $entry -RuntimeProfile bionic -Il2CppInteropSourceRoot $source -Development -SkipDesktop } 'not deterministic'
+    Reject { & $entry -RuntimeProfile android -Il2CppInteropSourceRoot $source -Development -SkipDesktop } 'not deterministic'
     $global:LASTEXITCODE = 0
     Write-Host 'PASS standalone Loader verification selection, explicit paths, retired-profile rejection, release/development archives, skipped boundaries, source pins, failure propagation and repack checks'
 } finally {

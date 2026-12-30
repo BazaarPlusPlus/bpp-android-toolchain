@@ -6,7 +6,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$hostTag = if ($IsWindows) { 'windows-x86_64' } else { 'linux-x86_64' }
+$hostTag = if ($IsWindows) { 'windows-x86_64' } elseif ($IsMacOS) { 'darwin-x86_64' } else { 'linux-x86_64' }
 $suffix = if ($IsWindows) { '.exe' } else { '' }
 $compiler = Join-Path $AndroidNdkRoot "toolchains/llvm/prebuilt/$hostTag/bin/clang$suffix"
 if (!(Test-Path -LiteralPath $compiler -PathType Leaf)) { throw 'Android NDK clang is missing.' }

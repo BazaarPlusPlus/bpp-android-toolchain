@@ -20,9 +20,13 @@ for path in "$crypto_jar" "$output_dex" "$cache_root" "$sdk_root" "$java_home"; 
     fi
 done
 
+lock=$(dirname "$0")/../../../../eng/toolchain.lock.json
+tools=$(jq -er .android.AndroidBuildToolsRevision "$lock")
+sdk=$(jq -er .android.AndroidSdkPlatform "$lock")
+api=$(jq -er .coreclr.minimumApi "$lock")
 test -f "$crypto_jar"
-test -f "$sdk_root/platforms/android-36/android.jar"
-test -x "$sdk_root/build-tools/36.0.0/d8"
+test -f "$sdk_root/platforms/android-$sdk/android.jar"
+test -x "$sdk_root/build-tools/$tools/d8"
 test -x "$java_home/bin/java"
 
 staging="$cache_root/.coreclr-crypto-loader-$$"
@@ -34,9 +38,9 @@ mkdir -p "$staging/dex"
 
 export JAVA_HOME="$java_home"
 export PATH="$JAVA_HOME/bin:$PATH"
-"$sdk_root/build-tools/36.0.0/d8" \
-    --min-api 26 \
-    --lib "$sdk_root/platforms/android-36/android.jar" \
+"$sdk_root/build-tools/$tools/d8" \
+    --min-api "$api" \
+    --lib "$sdk_root/platforms/android-$sdk/android.jar" \
     --output "$staging/dex" \
     "$crypto_jar"
 

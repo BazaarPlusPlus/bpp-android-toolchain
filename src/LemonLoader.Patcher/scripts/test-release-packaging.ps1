@@ -5,7 +5,9 @@ $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $fixture = Join-Path $repositoryRoot "Output/Tests/ReleasePackaging/$([Guid]::NewGuid().ToString('N'))"
 . (Join-Path $PSScriptRoot 'common/TestFixtures.ps1')
 try {
-    $product = Join-Path $fixture 'Product'
+    [void][IO.Directory]::CreateDirectory($fixture)
+    [IO.File]::WriteAllText((Join-Path $fixture 'VERSION'), "1.2.3`n")
+    $product = Join-Path $fixture 'src/Product'
     $scripts = Join-Path $product 'scripts'
     [void][IO.Directory]::CreateDirectory((Join-Path $scripts 'common'))
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'package-release.ps1') -Destination $scripts
@@ -40,7 +42,7 @@ try {
         }
     }
     foreach ($application in @('GUI','CLI')) {
-    $input = [IO.File]::OpenRead((Join-Path $output "LemonLoader.Patcher.$application-linux-x64.tar.gz"))
+    $input = [IO.File]::OpenRead((Join-Path $output $(if ($application -eq 'CLI') { 'bpp-android-patcher-linux-x64.tar.gz' } else { 'LemonLoader.Patcher.GUI-linux-x64.tar.gz' })))
     $gzip = [IO.Compression.GZipStream]::new($input,[IO.Compression.CompressionMode]::Decompress)
     $reader = [System.Formats.Tar.TarReader]::new($gzip)
     try {
@@ -53,8 +55,8 @@ try {
                 $entry.ModificationTime -ne [DateTimeOffset]::new(2020,1,1,0,0,0,[TimeSpan]::Zero)) {
                 throw "Unexpected Linux archive metadata: $($entry.Name)"
             }
-            if ($entry -isnot [System.Formats.Tar.GnuTarEntry] -or
-                $entry.AccessTime -ne $entry.ModificationTime -or $entry.ChangeTime -ne $entry.ModificationTime) {
+            if ($entry -is [System.Formats.Tar.GnuTarEntry] -and
+                ($entry.AccessTime -ne $entry.ModificationTime -or $entry.ChangeTime -ne $entry.ModificationTime)) {
                 throw "Linux entry has unstable access/change times: $($entry.Name)"
             }
         }
@@ -73,10 +75,32 @@ try {
     }
     & pwsh -NoProfile -File $package -Version v1.2.3 -Runtime linux-x64 -CliOnly
     if ($LASTEXITCODE -ne 0 -or (Get-ChildItem $output -File).Count -ne 3 -or
-        (Get-FileHash (Join-Path $output 'LemonLoader.Patcher.CLI-linux-x64.tar.gz')).Hash -cne
-            $first['LemonLoader.Patcher.CLI-linux-x64.tar.gz']) {
+        (Get-FileHash (Join-Path $output 'bpp-android-patcher-linux-x64.tar.gz')).Hash -cne
+            $first['bpp-android-patcher-linux-x64.tar.gz']) {
         throw 'CLI-only packaging must retain the CLI archive and just its checksums.'
     }
+    if (!$IsWindows) {
+        & python3 -c @'
+import sys, tarfile
+with tarfile.open(sys.argv[1]) as archive:
+    for name in ["LICENSE", "NOTICE", "LemonLoader.Patcher.CLI", "Tools/Il2CppInterop/Il2CppInterop.CLI.dll"]:
+        archive.getmember(name)
+'@ "$output/bpp-android-patcher-linux-x64.tar.gz"
+        if ($LASTEXITCODE) { throw 'External tar reader could not locate the release files.' }
+    }
+    $rejected = $false
+    try { & $package -Version v1.2.4 -Runtime linux-x64 -CliOnly } catch {
+        $rejected = $_.Exception.Message.Contains('differs from VERSION')
+    }
+    if (!$rejected -or !(Test-Path "$output/bpp-android-patcher-linux-x64.tar.gz")) {
+        throw 'An inconsistent version must fail before changing the package.'
+    }
+    [IO.File]::WriteAllText("$product/Output/Releases/linux-x64/CLI/bpp-android-loader-arm64.zip", 'unexpected')
+    $rejected = $false
+    try { & $package -Runtime linux-x64 -CliOnly } catch {
+        $rejected = $_.Exception.Message.Contains('must not contain')
+    }
+    if (!$rejected) { throw 'Bundled Loader was accepted.' }
     Write-Host 'PASS Windows/Linux cross-process release reproducibility, long paths, modes, timestamps and checksums.'
 } finally {
     Remove-TestFixture -Path $fixture

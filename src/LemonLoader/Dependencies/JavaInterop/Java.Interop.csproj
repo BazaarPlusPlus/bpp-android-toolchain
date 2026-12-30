@@ -26,7 +26,7 @@
     <PropertyGroup>
       <ComponentLock>$([System.IO.File]::ReadAllText('$(ComponentLockFile)'))</ComponentLock>
     </PropertyGroup>
-    <Error Condition="!$(ComponentLock.Contains('&quot;importedTree&quot;: &quot;$(ActualJavaInteropTree)&quot;'))" Text="Java.Interop source tree '$(ActualJavaInteropTree)' does not match eng/components.lock.json." />
+    <Error Condition="!$(ComponentLock.Contains('&quot;importedTree&quot;: &quot;$(ActualJavaInteropTree)&quot;'))" Text="Java.Interop source tree '$(ActualJavaInteropTree)' does not match eng/provenance.lock.json." />
   </Target>
   <Target Name="GenerateEnvironment" BeforeTargets="CoreCompile">
     <MakeDir Directories="$(IntermediateOutputPath)" />

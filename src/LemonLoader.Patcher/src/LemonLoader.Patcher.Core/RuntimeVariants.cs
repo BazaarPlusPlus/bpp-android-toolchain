@@ -18,7 +18,7 @@ public static class RuntimeVariants
 
     /// <summary>Returns the variant-specific release and cache filename.</summary>
     public static string ArchiveName(string? value) =>
-        $"LemonLoader-runtime-{Normalize(value)}-arm64.zip";
+        Normalize(value) == Default ? "bpp-android-loader-arm64.zip" : "LemonLoader-runtime-bionic-arm64.zip";
 
     internal static void ValidateManifest(JsonElement manifest, string variant)
     {

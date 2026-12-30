@@ -42,5 +42,5 @@ if git cat-file -e "$target:$notes" 2>/dev/null; then
 fi
 printf '%s\n' "$generated"
 if [[ "$previous" != root ]]; then
-  printf '\n**Full changelog:** https://github.com/LemonLoaderX/LemonLoader.Patcher/compare/%s...%s\n' "$previous" "$target"
+  printf '\n**Full changelog:** https://github.com/BazaarPlusPlus/bpp-android-toolchain/compare/%s...%s\n' "$previous" "$target"
 fi

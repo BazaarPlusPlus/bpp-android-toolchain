@@ -19,7 +19,7 @@ param(
     [string]$DotnetRuntimeVersion,
 
     [string]$CoreClrRuntimePackRoot,
-    [ValidateSet('android','bionic')][string]$RuntimeProfile,
+    [ValidateSet('android')][string]$RuntimeProfile,
     [switch]$AllowDirtyDependencies
 )
 

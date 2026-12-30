@@ -1,0 +1,133 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  loader-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Reject retired hosts in build inputs
+        run: |
+          if git grep -nIE 'LemonLoader[X]|nuget\.bepinex\.dev|dotnet-runtime[-]android' -- . \
+              ':!*.md' ':!eng/provenance.lock.json' ':!src/MonoMod/.gitmodules'; then
+            exit 1
+          fi
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: src/LemonLoader/global.json
+          dotnet-version: 8.0.x
+      - uses: ./.github/actions/android
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just,git-cliff@2.10.1
+      - run: just test-loader
+        env:
+          CXX: clang++
+      - run: just check-coreclr-patches
+      - run: pwsh -File eng/test-version.ps1
+      - run: pwsh -File eng/test-manifest.ps1
+
+  loader-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: src/LemonLoader/global.json
+      - uses: ./.github/actions/android
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      - run: just build-loader
+      - name: Verify Loader and embedded crypto DEX
+        shell: pwsh
+        run: |
+          . ./src/LemonLoader/scripts/common/RuntimeProfiles.ps1
+          $profile = Get-RuntimeProfile
+          $dir = "$env:RUNNER_TEMP/loader"
+          Expand-Archive artifacts/bpp-android-loader-arm64.zip $dir
+          $release = Get-Content "$dir/lemonloader-release.json" -Raw | ConvertFrom-Json
+          if ($release.developmentBuild -isnot [bool] -or $release.developmentBuild -or
+              $release.version -cne (Get-Content VERSION -Raw).Trim() -or $release.formatVersion -ne 3) {
+              throw 'Invalid Loader release.'
+          }
+          $payload = Get-Content "$dir/assets/LemonLoader/payload.json" -Raw | ConvertFrom-Json
+          if ($payload.formatVersion -ne 9 -or $payload.runtimeRid -cne $profile.rid) { throw 'Invalid payload.' }
+          Test-BootstrapEmbeddedCrypto -Bootstrap "$dir/lib/arm64-v8a/libmain.so" `
+            -Dex "src/LemonLoader/Output/RuntimePacks/$($profile.revision)/$($profile.rid)/native/lemonloader-coreclr-crypto.dex"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: loader
+          path: artifacts/bpp-android-loader-arm64.zip*
+          if-no-files-found: error
+
+  patcher:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: src/LemonLoader/global.json
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just,git-cliff@2.10.1
+      - run: just test-patcher
+      - run: just build-patcher
+      - name: Verify CLI and bundled generator
+        working-directory: artifacts
+        run: |
+          archive=bpp-android-patcher-linux-x64.tar.gz
+          sha256sum -c "$archive.sha256"
+          tar -tzf "$archive" > entries.txt
+          for file in LICENSE NOTICE LemonLoader.Patcher.CLI \
+            Tools/Il2CppInterop/Il2CppInterop.CLI.dll \
+            Tools/Il2CppInterop/Il2CppInterop.CLI.deps.json \
+            Tools/Il2CppInterop/Il2CppInterop.CLI.runtimeconfig.json \
+            Tools/Il2CppInterop/lemonloader-il2cppinterop.json; do
+            grep -Fx "$file" entries.txt
+          done
+          if grep -Ei '/([^/]*clang[^/]*|CppAst|Il2CppInterop.StructGenerator|System.CommandLine.resources)\.dll$' entries.txt; then
+            echo '::error::CLI archive includes unused generator dependencies.'
+            exit 1
+          fi
+          tar -xzf "$archive"
+          test "$(./LemonLoader.Patcher.CLI --version)" = "$(cat ../VERSION)+$GITHUB_SHA"
+          interop=$(jq -er '.components[] | select(.name == "Il2CppInterop").commit' ../eng/provenance.lock.json)
+          dotnet --roll-forward Major Tools/Il2CppInterop/Il2CppInterop.CLI.dll --version | grep -F "+$interop"
+          jq -e --arg rev "$interop" '.revision == $rev' Tools/Il2CppInterop/lemonloader-il2cppinterop.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: patcher
+          path: artifacts/bpp-android-patcher-linux-x64.tar.gz*
+          if-no-files-found: error
+
+  manifest:
+    needs: [loader-build, patcher]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+      - run: pwsh -File eng/emit-manifest.ps1
+      - working-directory: artifacts
+        run: |
+          sha256sum -c ./*.sha256
+          jq -e --arg version "$(cat ../VERSION)" --arg commit "$GITHUB_SHA" \
+            --arg loader "$(cut -d' ' -f1 ./*.zip.sha256)" --arg patcher "$(cut -d' ' -f1 ./*.gz.sha256)" \
+            '.schemaVersion == 1 and .version == $version and .commit == $commit and
+            .loader.sha256 == $loader and .patcher.sha256 == $patcher' toolchain-manifest.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: manifest
+          path: artifacts/toolchain-manifest.json
+          if-no-files-found: error

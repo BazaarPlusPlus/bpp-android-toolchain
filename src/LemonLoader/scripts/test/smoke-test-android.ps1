@@ -22,7 +22,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $expectedManagedRuntimeBackend = "coreclr"
-. (Join-Path $PSScriptRoot "..\common\AndroidToolchain.ps1")
+. (Join-Path $PSScriptRoot "../common/AndroidToolchain.ps1")
 
 $adb = Get-AndroidAdb -AndroidSdkRoot $AndroidSdkRoot
 $Serial = Resolve-AndroidDeviceSerial -Adb $adb -Serial $Serial
@@ -34,10 +34,10 @@ $checkParameters = @{
 }
 & (Join-Path $PSScriptRoot "check-android-device.ps1") @checkParameters
 
-$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
+$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "../.."))
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
     $timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
-    $OutputPath = Join-Path $repositoryRoot "Output\DeviceSmoke\$PackageName\$timestamp"
+    $OutputPath = Join-Path $repositoryRoot "Output/DeviceSmoke/$PackageName/$timestamp"
 }
 $outputDirectory = [System.IO.Path]::GetFullPath($OutputPath)
 New-Item -ItemType Directory -Force -Path $outputDirectory | Out-Null

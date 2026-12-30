@@ -1,5 +1,4 @@
 <Project>
-  <Import Project="../../eng/AndroidDependencies.props" />
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
     <BaseIntermediateOutputPath>obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
@@ -8,6 +7,6 @@
     <RuntimeIdentifier></RuntimeIdentifier>
     <RuntimeIdentifiers></RuntimeIdentifiers>
     <JavaInteropSourceRoot Condition="'$(JavaInteropSourceRoot)' == ''">$(MSBuildThisFileDirectory)../../../Java.Interop</JavaInteropSourceRoot>
-    <ComponentLockFile>$(MSBuildThisFileDirectory)../../../../eng/components.lock.json</ComponentLockFile>
+    <ComponentLockFile>$(MSBuildThisFileDirectory)../../../../eng/provenance.lock.json</ComponentLockFile>
   </PropertyGroup>
 </Project>

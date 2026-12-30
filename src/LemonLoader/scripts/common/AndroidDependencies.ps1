@@ -1,16 +1,10 @@
 function Get-AndroidDependencies {
     param(
         [string]$RepositoryRoot = [IO.Path]::GetFullPath(
-            (Join-Path $PSScriptRoot "..\.."))
+            (Join-Path $PSScriptRoot "../.."))
     )
 
-    $manifestPath = Join-Path $RepositoryRoot "eng\AndroidDependencies.props"
-    if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
-        throw "Android dependency manifest was not found at '$manifestPath'."
-    }
-
-    [xml]$manifest = Get-Content -LiteralPath $manifestPath -Raw
-    $properties = $manifest.Project.PropertyGroup
+    $properties = (Get-Content (Join-Path $RepositoryRoot '../../eng/toolchain.lock.json') -Raw | ConvertFrom-Json).android
     foreach ($name in @(
         "AndroidNdkRevision",
         "AndroidCMakeRevision",
@@ -35,11 +29,11 @@ function Get-LockedComponent {
         [string]$Name,
 
         [string]$RepositoryRoot = [IO.Path]::GetFullPath(
-            (Join-Path $PSScriptRoot "..\.."))
+            (Join-Path $PSScriptRoot "../.."))
     )
 
     $monorepoRoot = [IO.Path]::GetFullPath((Join-Path $RepositoryRoot '../..'))
-    $lockPath = Join-Path $monorepoRoot 'eng/components.lock.json'
+    $lockPath = Join-Path $monorepoRoot 'eng/provenance.lock.json'
     if (!(Test-Path -LiteralPath $lockPath -PathType Leaf)) {
         throw "Component lockfile was not found at '$lockPath'; build from a complete monorepo checkout."
     }
@@ -64,7 +58,7 @@ function Get-AndroidDependencySourceRoot {
     param(
         [Parameter(Mandatory)][string]$Name,
         [string]$RepositoryRoot = [IO.Path]::GetFullPath(
-            (Join-Path $PSScriptRoot "..\..")),
+            (Join-Path $PSScriptRoot "../..")),
         [string]$SourceRoot
     )
 
@@ -79,7 +73,7 @@ function Assert-AndroidDependencySource {
     param(
         [Parameter(Mandatory)][string]$Name,
         [string]$RepositoryRoot = [IO.Path]::GetFullPath(
-            (Join-Path $PSScriptRoot "..\..")),
+            (Join-Path $PSScriptRoot "../..")),
         [string]$SourceRoot,
         [switch]$AllowDirty
     )
@@ -97,7 +91,7 @@ function Assert-AndroidDependencySource {
     if (!$AllowDirty) {
         if (!$locked) {
             throw ("$Name source tree '$tree' does not match pinned tree '$($component.ImportedTree)'; " +
-                'update eng/components.lock.json with the source change, or use a development build.')
+                'update eng/provenance.lock.json with the source change, or use a development build.')
         }
         if ($changes.Count) { throw "$Name source '$path' has local changes:`n$($changes -join "`n")" }
     }
@@ -117,30 +111,29 @@ function Assert-AndroidDependencySource {
     }
 }
 
-# The helpers below select and prepare the separately archived runtime source.
-# Several revisions can identify the same source; the first one is checked out.
+# Runtime source setup accepts the single upstream commit pinned in the toolchain.
 function Get-PinnedSourceRoot {
     param([Parameter(Mandatory)][string]$Name,
-          [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}$')][string[]]$Revision,
+          [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}$')][string]$Revision,
           [Parameter(Mandatory)][string]$RepositoryRoot, [string]$SourceRoot)
     if ($SourceRoot) { return [IO.Path]::GetFullPath($SourceRoot) }
     $sibling = [IO.Path]::GetFullPath((Join-Path $RepositoryRoot "../$Name"))
     if (Test-Path -LiteralPath (Join-Path $sibling '.git')) {
         $head = @(& git -c core.longpaths=true -C $sibling rev-parse HEAD 2>$null)
-        if ($LASTEXITCODE -eq 0 -and $head.Count -eq 1 -and $head[0].Trim() -cin $Revision) {
+        if ($LASTEXITCODE -eq 0 -and $head.Count -eq 1 -and $head[0].Trim() -ceq $Revision) {
             return $sibling
         }
     }
-    return [IO.Path]::GetFullPath((Join-Path $RepositoryRoot ".dependencies/$Name/$($Revision[0])"))
+    return [IO.Path]::GetFullPath((Join-Path $RepositoryRoot ".dependencies/$Name/$Revision"))
 }
 
 function Assert-AndroidSourceCheckout {
-    param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string[]]$Revision,
+    param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$Revision,
           [switch]$AllowUntracked)
     if (!(Test-Path -LiteralPath (Join-Path $Path '.git'))) { throw "Source is not a Git checkout: '$Path'." }
     $head = @(& git -c core.longpaths=true -C $Path rev-parse HEAD)
-    if ($LASTEXITCODE -ne 0 -or $head.Count -ne 1 -or $head[0].Trim() -cnotin $Revision) {
-        throw "Source '$Path' does not match pinned revision '$($Revision -join "' or '")'; use a separate checkout."
+    if ($LASTEXITCODE -ne 0 -or $head.Count -ne 1 -or $head[0].Trim() -cne $Revision) {
+        throw "Source '$Path' does not match pinned revision '$Revision'; use a separate checkout."
     }
     $statusArguments = @('status', '--porcelain')
     if ($AllowUntracked) { $statusArguments += '--untracked-files=no' }
@@ -150,12 +143,12 @@ function Assert-AndroidSourceCheckout {
 
 function Initialize-AndroidSourceCheckout {
     param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$Url,
-          [Parameter(Mandatory)][string[]]$Revision, [switch]$AllowUntracked)
+          [Parameter(Mandatory)][string]$Revision, [switch]$AllowUntracked)
     if (Test-Path -LiteralPath $Path) {
         Assert-AndroidSourceCheckout -Path $Path -Revision $Revision -AllowUntracked:$AllowUntracked
         return
     }
-    $commit = $Revision[0]
+    $commit = $Revision
     $Path = [IO.Path]::GetFullPath($Path)
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($Path))
     $stagingPrefix = Join-Path ([IO.Path]::GetDirectoryName($Path)) '.staging-'

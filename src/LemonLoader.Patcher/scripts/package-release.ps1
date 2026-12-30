@@ -1,6 +1,5 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)]
     [ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+(?:[-.][A-Za-z0-9.-]+)?$')]
     [string]$Version,
 
@@ -16,8 +15,11 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 Add-Type -AssemblyName System.Formats.Tar
 
 $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
-$releaseRoot = Join-Path $repositoryRoot "Output\Releases"
-$packageBase = Join-Path $repositoryRoot "Output\Packages"
+$expected = 'v' + (Get-Content (Join-Path $repositoryRoot '../../VERSION') -Raw).Trim()
+if ($Version -and $Version -cne $expected) { throw 'Package version differs from VERSION.' }
+$Version = $expected
+$releaseRoot = Join-Path $repositoryRoot "Output/Releases"
+$packageBase = Join-Path $repositoryRoot "Output/Packages"
 $packageRoot = Join-Path $packageBase $Version
 
 . (Join-Path $PSScriptRoot 'common/Paths.ps1')
@@ -44,7 +46,7 @@ function Assert-PublishTree([string]$Path, [string]$RuntimeIdentifier, [string]$
         }
     }
     $bundledRelease = Get-ChildItem -LiteralPath $Path -Recurse -File -Force |
-        Where-Object Name -eq "LemonLoader-Android-arm64.zip" |
+        Where-Object Name -in @("bpp-android-loader-arm64.zip", "LemonLoader-Android-arm64.zip") |
         Select-Object -First 1
     if ($null -ne $bundledRelease) {
         throw "Patcher release must not contain '$($bundledRelease.FullName)'."
@@ -128,10 +130,16 @@ function New-LinuxArchive([string]$SourceRoot, [string]$Destination) {
                     $relativePath = [IO.Path]::GetRelativePath(
                         $SourceRoot,
                         $path.FullName).Replace('\', '/')
-                    # PAX's generated extended-header name includes the packaging PID.
-                    $entry = [System.Formats.Tar.GnuTarEntry]::new(
-                        [System.Formats.Tar.TarEntryType]::RegularFile,
-                        $relativePath)
+                    # Some readers interpret GNU access times as USTAR path prefixes.
+                    # Use GNU long-name extensions only for names over the USTAR field limit.
+                    $type = [System.Formats.Tar.TarEntryType]::RegularFile
+                    if ([Text.Encoding]::UTF8.GetByteCount($relativePath) -le 100) {
+                        $entry = [System.Formats.Tar.UstarTarEntry]::new($type, $relativePath)
+                    } else {
+                        $entry = [System.Formats.Tar.GnuTarEntry]::new($type, $relativePath)
+                        $entry.AccessTime = $timestamp
+                        $entry.ChangeTime = $timestamp
+                    }
                     $entry.Mode = if ($executables.Contains($relativePath)) {
                         $executableMode
                     }
@@ -139,8 +147,6 @@ function New-LinuxArchive([string]$SourceRoot, [string]$Destination) {
                         $regularMode
                     }
                     $entry.ModificationTime = $timestamp
-                    $entry.AccessTime = $timestamp
-                    $entry.ChangeTime = $timestamp
                     $entry.Uid = 0
                     $entry.Gid = 0
                     $entry.UserName = "root"
@@ -218,7 +224,7 @@ try {
             Assert-Zip -Path $asset -RuntimeIdentifier $runtimeIdentifier -Application $application
         }
         else {
-            $asset = Join-Path $packageRoot "LemonLoader.Patcher.$application-linux-x64.tar.gz"
+            $asset = Join-Path $packageRoot $(if ($application -eq 'CLI') { 'bpp-android-patcher-linux-x64.tar.gz' } else { 'LemonLoader.Patcher.GUI-linux-x64.tar.gz' })
             New-LinuxArchive -SourceRoot $runtimeRoot -Destination $asset
             $archiveEntries = @(Read-LinuxArchive -Path $asset)
             $entries = @($archiveEntries | ForEach-Object Name)

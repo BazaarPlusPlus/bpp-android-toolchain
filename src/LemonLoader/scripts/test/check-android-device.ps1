@@ -5,11 +5,11 @@ param(
     [string]$PackageName,
 
     [string]$AndroidSdkRoot = $env:ANDROID_SDK_ROOT,
-    [ValidateSet('android','bionic')][string]$RuntimeProfile
+    [ValidateSet('android')][string]$RuntimeProfile
 )
 
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot "..\common\AndroidToolchain.ps1")
+. (Join-Path $PSScriptRoot "../common/AndroidToolchain.ps1")
 . (Join-Path $PSScriptRoot '../common/RuntimeProfiles.ps1')
 $profile = Get-RuntimeProfile -Name $RuntimeProfile
 

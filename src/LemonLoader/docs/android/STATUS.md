@@ -7,9 +7,7 @@ the MelonLoader 0.7 baseline. A C++17 NDK `libmain.so` hosts a private .NET 11
 CoreCLR runtime and transfers control to the managed loader. CoreCLR is the only
 supported Android managed backend.
 
-The active profiles are android (default) and bionic, selected in
-`eng/runtime-profiles.json`. They share one source revision. CoreCLR 10 recovery
-is retired. Current layout-9 Releases require a Patcher supporting layout 9;
+The Android runtime is pinned in `eng/toolchain.lock.json`. Current layout-9 Releases require a Patcher supporting layout 9;
 preview distributions do not imply broad game or device qualification.
 
 The game-independent LemonLoader Release is consumed by LemonLoader.Patcher,
@@ -61,7 +59,6 @@ qualified. Automated startup does not replace manual application acceptance.
 - upstream loader-neutral dependency fixes where maintainers accept them;
 - validate a second loader adapter before extracting generic APK tooling APIs.
 
-Exact dependency versions live in `eng/AndroidDependencies.props`; runtime
-profiles live in `eng/runtime-profiles.json`. Build
+Build and runtime inputs live in `eng/toolchain.lock.json`. Build
 hashes, private application identities, and device evidence remain generated
 artifacts outside Git.

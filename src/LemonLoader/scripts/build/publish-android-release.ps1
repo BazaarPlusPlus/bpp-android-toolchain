@@ -5,28 +5,28 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
-$packageRoot = Join-Path $repositoryRoot "Output\$Configuration\linux-bionic-arm64\package"
+$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "../.."))
+$packageRoot = Join-Path $repositoryRoot "Output/$Configuration/linux-bionic-arm64/package"
 $manifestPath = Join-Path $packageRoot "lemonloader-release.json"
 if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
     throw "Stage the Android package before publishing a release."
 }
 
 $gameAssemblies = @(Get-ChildItem `
-    -LiteralPath (Join-Path $packageRoot "assets\LemonLoader\runtime\loader\Il2CppAssemblies") `
+    -LiteralPath (Join-Path $packageRoot "assets/LemonLoader/runtime/loader/Il2CppAssemblies") `
     -Filter "*.dll" -File -ErrorAction SilentlyContinue)
 if ($gameAssemblies.Count -ne 0) {
     throw "A LemonLoader Release must not contain game-specific Interop assemblies."
 }
 
-$releaseRoot = Join-Path $repositoryRoot "Output\Releases"
+$releaseRoot = Join-Path $repositoryRoot "Output/Releases"
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
 if ($manifest.developmentBuild) { $releaseRoot = Join-Path $repositoryRoot 'Output/DevelopmentReleases' }
 . (Join-Path $PSScriptRoot '../common/RuntimeProfiles.ps1')
 $profiles = @(Get-RuntimeProfileSelection -Name all | Where-Object rid -CEQ $manifest.runtimeRid)
 if ($profiles.Count -ne 1) { throw 'Release RID does not identify a supported runtime profile.' }
 $profile = $profiles[0]
-$archiveName = "LemonLoader-runtime-$($profile.name)-arm64.zip"
+$archiveName = "bpp-android-loader-arm64.zip"
 $archivePath = Join-Path $releaseRoot $archiveName
 $stagingArchivePath = Join-Path $releaseRoot ".$archiveName.staging"
 New-Item -ItemType Directory -Force -Path $releaseRoot | Out-Null
@@ -120,9 +120,7 @@ finally {
 }
 
 $hash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
-if (!$manifest.developmentBuild -and $profile.name -ceq (Get-RuntimeProfile).name) {
-    Copy-Item -LiteralPath $archivePath -Destination (Join-Path $releaseRoot 'LemonLoader-Android-arm64.zip') -Force
-}
+[IO.File]::WriteAllText("$archivePath.sha256", "$hash  $archiveName`n")
 Write-Host "Published game-independent LemonLoader Release:"
 Write-Host "  $archivePath"
 Write-Host "  SHA-256: $hash"

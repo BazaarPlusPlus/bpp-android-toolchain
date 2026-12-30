@@ -8,14 +8,13 @@ function Write-Fixture([string]$Path, [string]$Content) {
     [IO.File]::WriteAllText($Path, $Content)
 }
 try {
-    $product = Join-Path $fixture 'Loader'
+    $product = Join-Path $fixture 'src/Loader'
     foreach ($path in @('scripts/build/prepare-runtime-pack.ps1','scripts/build/import-runtime-pack.ps1',
-        'scripts/common/RuntimeProfiles.ps1','scripts/common/Wsl.ps1','scripts/common/Cleanup.ps1','eng/runtime-profiles.json')) {
+        'scripts/common/RuntimeProfiles.ps1','scripts/common/Wsl.ps1','scripts/common/Cleanup.ps1','../../eng/toolchain.lock.json')) {
         Write-Fixture (Join-Path $product $path) ([IO.File]::ReadAllText((Join-Path $repositoryRoot $path)))
     }
-    $profile = Get-RuntimeProfile -Name bionic
-    # Sources come from the archive repository, whose commit differs from the pinned revision.
-    $sourceRevision = $profile.archiveRevision
+    $profile = Get-RuntimeProfile -Name android
+    $sourceRevision = $profile.revision
     function git {
         if ($args[-2] -cne 'rev-parse' -or $args[-1] -cne 'HEAD') { throw 'Unexpected source lookup.' }
         $global:LASTEXITCODE = 0
@@ -24,32 +23,32 @@ try {
     $source = Join-Path $fixture 'runtime-source'
     Write-Fixture (Join-Path $source 'LICENSE.TXT') 'license'
     Write-Fixture (Join-Path $source 'THIRD-PARTY-NOTICES.TXT') 'notices'
-    $openssl = Join-Path $fixture 'openssl'
-    foreach ($name in @('libssl.so','libcrypto.so','LICENSE.txt')) { Write-Fixture (Join-Path $openssl $name) 'fixture' }
+    Write-Fixture (Join-Path $product 'scripts/build/build-android-coreclr-crypto-loader.sh') 'echo fixture > "$2"'
     $nupkg = Join-Path $fixture 'runtime.nupkg'
     $zip = [IO.Compression.ZipFile]::Open($nupkg, [IO.Compression.ZipArchiveMode]::Create)
     try {
         foreach ($name in @("lib/$($profile.tfm)/System.Private.CoreLib.dll", "lib/$($profile.tfm)/System.Net.Http.dll",
-            'native/libcoreclr.so','native/libclrjit.so','native/libSystem.Security.Cryptography.Native.OpenSsl.so')) {
+            'native/libcoreclr.so','native/libclrjit.so','native/libSystem.Security.Cryptography.Native.Android.so')) {
             $writer = [IO.StreamWriter]::new($zip.CreateEntry("runtimes/$($profile.rid)/$name").Open())
             try { $writer.Write('fixture') } finally { $writer.Dispose() }
         }
     } finally { $zip.Dispose() }
     $entry = Join-Path $product 'scripts/build/prepare-runtime-pack.ps1'
     $destination = Join-Path $fixture 'pack'
-    $arguments = @{ RuntimeProfile='bionic'; Nupkg=$nupkg; ExpectedSha256=(Get-FileHash $nupkg).Hash;
-        RuntimeSourceRoot=$source; OpenSslRoot=$openssl; OpenSslLicense=(Join-Path $openssl 'LICENSE.txt'); Destination=$destination }
+    $arguments = @{ RuntimeProfile='android'; Nupkg=$nupkg; ExpectedSha256=(Get-FileHash $nupkg).Hash;
+        RuntimeSourceRoot=$source; LinuxAndroidSdkRoot=$fixture; LinuxJavaHome=$fixture; Destination=$destination }
     & $entry @arguments | Out-Null
     if (!(Test-Path -LiteralPath (Join-Path $destination 'pack-files.json'))) { throw 'Prepared pack was not published.' }
     $identity = Get-Content -LiteralPath (Join-Path $destination 'runtime-provenance.json') -Raw | ConvertFrom-Json
-    if ($identity.sourceRevision -cne $profile.revision) { throw 'Archive source was not normalized to the pinned revision.' }
+    if ($identity.sourceRevision -cne $profile.revision) { throw 'Unexpected upstream revision.' }
     $originalEngine = (Get-FileHash (Join-Path $destination 'native/libcoreclr.so')).Hash
     foreach ($failure in @('existing-destination','missing-license','unsafe-zip')) {
         if ($failure -eq 'missing-license') {
             $arguments.Destination = Join-Path $fixture 'failed-pack'
-            $arguments.OpenSslLicense = Join-Path $fixture 'missing-license'
+            Remove-Item (Join-Path $source 'LICENSE.TXT')
         }
         if ($failure -eq 'unsafe-zip') {
+            Write-Fixture (Join-Path $source 'LICENSE.TXT') 'restored'
             $zip = [IO.Compression.ZipFile]::Open($nupkg, [IO.Compression.ZipArchiveMode]::Update)
             try { [void]$zip.CreateEntry('../escape') } finally { $zip.Dispose() }
             $arguments.ExpectedSha256 = (Get-FileHash $nupkg).Hash

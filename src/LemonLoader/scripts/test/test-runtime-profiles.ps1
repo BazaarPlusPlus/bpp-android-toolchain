@@ -2,7 +2,7 @@
 param(
     [string]$EmbeddedBootstrapPath,
     [string]$CryptoDexPath,
-    [ValidateSet('android', 'bionic')][string]$RuntimeProfile,
+    [ValidateSet('android')][string]$RuntimeProfile,
     [string]$RuntimePackRoot,
     [switch]$Development
 )
@@ -39,10 +39,9 @@ Reject { & $PSCommandPath -RuntimeProfile android }
 Reject { & $PSCommandPath -RuntimePackRoot 'missing-pack' }
 Reject { & $PSCommandPath -Development }
 $android=Get-RuntimeProfile -Name android
-$bionic=Get-RuntimeProfile -Name bionic
-if($android.revision -cne $bionic.revision){throw 'Mainline targets must share one revision'}
+Reject { Get-RuntimeProfile -Name bionic }
 Reject { Get-RuntimeProfile -Name legacy }
-if($android.minimumApi -ne 26 -or $bionic.minimumApi -ne 26) {
+if($android.minimumApi -ne 26) {
     throw 'Supported products require API 26.'
 }
 $root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot ('../../Output/Tests/runtime-profiles-'+[Guid]::NewGuid().ToString('N'))))
@@ -60,10 +59,10 @@ try {
     Reject { Test-BootstrapEmbeddedCrypto -Bootstrap $bootstrap -Dex $dex }
     [IO.File]::WriteAllBytes($dex, [byte[]]::new(112))
     Reject { Test-BootstrapEmbeddedCrypto -Bootstrap $bootstrap -Dex $dex }
-    foreach($profile in @($android,$bionic)) {
+    foreach($profile in @($android)) {
         $pack=Join-Path $root $profile.name
         $files=@('LICENSE.TXT','THIRD-PARTY-NOTICES.TXT','managed/System.Private.CoreLib.dll','managed/System.Net.Http.dll','native/libcoreclr.so','native/libclrjit.so')
-        $files+=if($profile.name -eq 'android'){@('native/libSystem.Security.Cryptography.Native.Android.so','native/lemonloader-coreclr-crypto.dex')}else{@('native/libSystem.Security.Cryptography.Native.OpenSsl.so','native/libssl.so','native/libcrypto.so','licenses/OpenSSL/LICENSE.txt')}
+        $files+=@('native/libSystem.Security.Cryptography.Native.Android.so','native/lemonloader-coreclr-crypto.dex')
         foreach($file in $files) {
             $path=Join-Path $pack $file
             New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
@@ -90,9 +89,8 @@ try {
         Test-RuntimeProfilePack -Root $pack -Profile $profile -Development
         $import = Join-Path $PSScriptRoot '../build/import-runtime-pack.ps1'
         $imported = Join-Path $root ('import-' + $profile.name)
-        $license = Join-Path $pack 'licenses/OpenSSL/LICENSE.txt'
-        Reject { & $import -RuntimeProfile $profile.name -SourceRoot $pack -Destination $imported -OpenSslLicense $license }
-        & $import -RuntimeProfile $profile.name -SourceRoot $pack -Destination $imported -OpenSslLicense $license -Development | Out-Null
+        Reject { & $import -RuntimeProfile $profile.name -SourceRoot $pack -Destination $imported }
+        & $import -RuntimeProfile $profile.name -SourceRoot $pack -Destination $imported -Development | Out-Null
         Test-RuntimeProfilePack -Root $imported -Profile $profile -Development
         $publicIdentity = Get-Content "$imported/runtime-provenance.json" -Raw | ConvertFrom-Json
         if (@($publicIdentity.PSObject.Properties).Count -ne 9 -or
@@ -110,7 +108,7 @@ try {
         $identity | ConvertTo-Json | Set-Content "$pack/runtime-provenance.json"
         ($inventory | Where-Object path -eq 'runtime-provenance.json').sha256 = (Get-FileHash "$pack/runtime-provenance.json").Hash.ToLowerInvariant()
         $inventory | ConvertTo-Json | Set-Content "$pack/pack-files.json"
-        $other=if($profile.name -eq 'android'){$bionic}else{$android}
+        $other=$profile.PSObject.Copy(); $other.rid='wrong-rid'
         $beforeIdentity = [IO.File]::ReadAllText((Join-Path $pack 'runtime-provenance.json'))
         Test-PackArchive -Pack $pack -Profile $profile -Archives (Join-Path $root ('repack-' + $profile.name))
         if ([IO.File]::ReadAllText((Join-Path $pack 'runtime-provenance.json')) -cne $beforeIdentity) { throw 'Packaging modified the source pack.' }

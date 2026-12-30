@@ -1,0 +1,294 @@
+diff --git a/src/native/libs/System.Security.Cryptography.Native.Android/pal_jni.c b/src/native/libs/System.Security.Cryptography.Native.Android/pal_jni.c
+index adbdd0546c44d4..771209528267fd 100644
+--- a/src/native/libs/System.Security.Cryptography.Native.Android/pal_jni.c
++++ b/src/native/libs/System.Security.Cryptography.Native.Android/pal_jni.c
+@@ -534,10 +534,33 @@ void ReleaseLRef(JNIEnv *env, jobject lref)
+         (*env)->DeleteLocalRef(env, lref);
+ }
+ 
++static jobject g_hostClassLoader;
++static jmethodID g_hostLoadClass;
++
++static jclass FindCryptoClass(JNIEnv* env, const char* name)
++{
++    if (g_hostClassLoader == NULL ||
++        strncmp(name, "net/dot/android/crypto/", sizeof("net/dot/android/crypto/") - 1) != 0)
++        return (*env)->FindClass(env, name);
++
++    char dottedName[128];
++    size_t length = strlen(name);
++    if (length >= sizeof(dottedName))
++        return NULL;
++    for (size_t i = 0; i <= length; i++)
++        dottedName[i] = name[i] == '/' ? '.' : name[i];
++    jstring className = (*env)->NewStringUTF(env, dottedName);
++    if (className == NULL)
++        return NULL;
++    jclass klass = (jclass)(*env)->CallObjectMethod(env, g_hostClassLoader, g_hostLoadClass, className);
++    (*env)->DeleteLocalRef(env, className);
++    return klass;
++}
++
+ ARGS_NON_NULL_ALL static bool TryGetClassGRef(JNIEnv *env, const char* name, jclass* out)
+ {
+     *out = NULL;
+-    jclass klass = (*env)->FindClass (env, name);
++    jclass klass = FindCryptoClass(env, name);
+     if (klass == NULL)
+         return false;
+ 
+@@ -686,8 +709,55 @@ JNIEnv* GetJNIEnv(void)
+     return env;
+ }
+ 
++JNIEXPORT jint AndroidCryptoNative_InitWithClassLoader(JavaVM* vm, jobject classLoader)
++{
++    // The host serializes startup. Refuse reinitialization instead of replacing
++    // references or JNI state already used by another crypto caller.
++    if (vm == NULL || classLoader == NULL || gJvm != NULL || g_hostClassLoader != NULL)
++        return JNI_ERR;
++    JNIEnv* env = NULL;
++    if ((*vm)->GetEnv(vm, (void**)&env, JNI_VERSION_1_6) != JNI_OK || env == NULL || (*env)->ExceptionCheck(env))
++        return JNI_ERR;
++    jclass loaderClass = (*env)->FindClass(env, "java/lang/ClassLoader");
++    if (loaderClass == NULL)
++        return JNI_ERR;
++    if (!(*env)->IsInstanceOf(env, classLoader, loaderClass))
++    {
++        (*env)->DeleteLocalRef(env, loaderClass);
++        return JNI_ERR;
++    }
++    g_hostLoadClass = (*env)->GetMethodID(env, loaderClass, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;");
++    (*env)->DeleteLocalRef(env, loaderClass);
++    if (g_hostLoadClass == NULL)
++        return JNI_ERR;
++    g_hostClassLoader = (*env)->NewGlobalRef(env, classLoader);
++    if (g_hostClassLoader == NULL)
++        return JNI_ERR;
++
++    const char* helpers[] = {
++        "net/dot/android/crypto/DotnetProxyTrustManager",
++        "net/dot/android/crypto/DotnetX509KeyManager",
++        "net/dot/android/crypto/PalPbkdf2"
++    };
++    for (size_t i = 0; i < sizeof(helpers) / sizeof(helpers[0]); i++)
++    {
++        jclass helper = FindCryptoClass(env, helpers[i]);
++        if (helper != NULL)
++            (*env)->DeleteLocalRef(env, helper);
++        if (helper == NULL || (*env)->ExceptionCheck(env))
++        {
++            (*env)->DeleteGlobalRef(env, g_hostClassLoader);
++            g_hostClassLoader = NULL;
++            return JNI_ERR;
++        }
++    }
++    return AndroidCryptoNative_InitLibraryOnLoad(vm, NULL);
++}
++
+ jint AndroidCryptoNative_InitLibraryOnLoad (JavaVM *vm, void *reserved)
+ {
++    if (vm == NULL || gJvm != NULL)
++        return JNI_ERR;
+     (void)reserved;
+     LOG_DEBUG("%s in %s", __PRETTY_FUNCTION__, __FILE__);
+     gJvm = vm;
+diff --git a/src/native/libs/System.Security.Cryptography.Native.Android/pal_jni.h b/src/native/libs/System.Security.Cryptography.Native.Android/pal_jni.h
+index 3542fdbe6cf485..1337b5737fc8e3 100644
+--- a/src/native/libs/System.Security.Cryptography.Native.Android/pal_jni.h
++++ b/src/native/libs/System.Security.Cryptography.Native.Android/pal_jni.h
+@@ -612,6 +612,10 @@ JNIEnv* GetJNIEnv(void);
+ // APIs in this library.
+ jint AndroidCryptoNative_InitLibraryOnLoad (JavaVM *vm, void *reserved);
+ 
++// Hosts loading the shared library with dlopen supply their helper ClassLoader.
++// Call once before any crypto API; JNI_OnLoad remains the standard Java path.
++JNIEXPORT jint AndroidCryptoNative_InitWithClassLoader(JavaVM *vm, jobject classLoader);
++
+ void* xmalloc (size_t size) __mallocfunc __BIONIC_ALLOC_SIZE(1) __wur;
+ void* xcalloc (size_t nmemb, size_t size) __mallocfunc __BIONIC_ALLOC_SIZE(1,2) __wur;
+ 
+diff --git a/src/native/libs/System.Security.Cryptography.Native.Android/tests/host/README.md b/src/native/libs/System.Security.Cryptography.Native.Android/tests/host/README.md
+new file mode 100644
+index 00000000000000..97dc44f328ca4a
+--- /dev/null
++++ b/src/native/libs/System.Security.Cryptography.Native.Android/tests/host/README.md
+@@ -0,0 +1,20 @@
++# Android crypto host regression
++
++Run `test.sh` under Linux/WSL with `ANDROID_NDK_ROOT` pointing to an NDK with
++`jni.h`. Set `CC=clang-18` when the default C compiler is unavailable. Temporary
++outputs are removed after execution; the runtime's artifacts link is untouched.
++
++The test compiles the real `pal_jni.c` with a fake JNI table. It checks that
++explicit host initialization resolves helper classes through the supplied
++ClassLoader, retains platform FindClass behavior, registers the trust callback,
++cleans up a missing-helper failure, rejects repeated initialization and preserves
++traditional JNI_OnLoad initialization. The test ClassLoader and VM are fixtures;
++it does not prove ART loading or TLS behavior.
++
++`AndroidCryptoNative_InitWithClassLoader(JavaVM*, jobject)` is a shared-library
++hosting extension. A host calls it once on an attached thread, with no pending
++JNI exception, before using crypto APIs. The host serializes startup. The native
++library retains the loader for process lifetime and uses it only for its private
++`net.dot.android.crypto` helpers. It must be the same module used for managed
++P/Invoke. Hosts must not combine Java System.load and namespace-local dlopen
++copies, or reinitialize a module already initialized through JNI_OnLoad.
+diff --git a/src/native/libs/System.Security.Cryptography.Native.Android/tests/host/host_init_test.c b/src/native/libs/System.Security.Cryptography.Native.Android/tests/host/host_init_test.c
+new file mode 100644
+index 00000000000000..75458acc7785df
+--- /dev/null
++++ b/src/native/libs/System.Security.Cryptography.Native.Android/tests/host/host_init_test.c
+@@ -0,0 +1,103 @@
++#include <assert.h>
++#include <stdio.h>
++#include <stdint.h>
++#include "../../pal_jni.c"
++
++static JNIEnv testEnv;
++static bool missingHelper, pendingException, validLoader = true;
++static int helperLoads, registrations, globalRefs, globalDeletes;
++static bool legacy;
++static int legacyHelperLoads;
++static char requestedClass[128];
++static jobject loader = (jobject)(uintptr_t)0x123;
++static jint get_env(JavaVM* vm, void** env, jint version)
++{
++    assert(version == JNI_VERSION_1_6);
++    *env = &testEnv;
++    return JNI_OK;
++}
++static jclass find_class(JNIEnv* env, const char* name)
++{
++    if (strncmp(name, "net/dot/android/crypto/", 23) == 0)
++    {
++        assert(legacy);
++        ++legacyHelperLoads;
++    }
++    return (jclass)(uintptr_t)1;
++}
++static jboolean is_instance(JNIEnv* env, jobject object, jclass klass) { return validLoader; }
++static jobject global_ref(JNIEnv* env, jobject object) { ++globalRefs; return object; }
++static void delete_global(JNIEnv* env, jobject object) { ++globalDeletes; }
++static void delete_local(JNIEnv* env, jobject object) {}
++static jmethodID method(JNIEnv* env, jclass klass, const char* name, const char* signature) { return (jmethodID)(uintptr_t)2; }
++static jfieldID field(JNIEnv* env, jclass klass, const char* name, const char* signature) { return (jfieldID)(uintptr_t)3; }
++static jstring new_string(JNIEnv* env, const char* value)
++{
++    snprintf(requestedClass, sizeof(requestedClass), "%s", value);
++    return (jstring)(uintptr_t)4;
++}
++static jobject call_object(JNIEnv* env, jobject object, jmethodID id, ...)
++{
++    assert(object == loader);
++    assert(strncmp(requestedClass, "net.dot.android.crypto.", 23) == 0);
++    assert(strchr(requestedClass, '/') == NULL);
++    ++helperLoads;
++    if (missingHelper) { pendingException = true; return NULL; }
++    return (jobject)(uintptr_t)5;
++}
++static jboolean exception_check(JNIEnv* env) { return pendingException; }
++static jint register_natives(JNIEnv* env, jclass klass, const JNINativeMethod* methods, jint count)
++{
++    assert(count == 1 && strcmp(methods[0].name, "verifyRemoteCertificate") == 0);
++    ++registrations;
++    return JNI_OK;
++}
++JNIEXPORT jboolean JNICALL Java_net_dot_android_crypto_DotnetProxyTrustManager_verifyRemoteCertificate(
++    JNIEnv* env, jobject object, jlong handle, jstring error) { return JNI_FALSE; }
++
++int main(int argc, char** argv)
++{
++    struct JNINativeInterface table = {0};
++    table.FindClass = find_class;
++    table.IsInstanceOf = is_instance;
++    table.NewGlobalRef = global_ref;
++    table.DeleteGlobalRef = delete_global;
++    table.DeleteLocalRef = delete_local;
++    table.GetMethodID = method;
++    table.GetStaticMethodID = method;
++    table.GetFieldID = field;
++    table.GetStaticFieldID = field;
++    table.NewStringUTF = new_string;
++    table.CallObjectMethod = call_object;
++    table.ExceptionCheck = exception_check;
++    table.RegisterNatives = register_natives;
++    testEnv = &table;
++    struct JNIInvokeInterface vmTable = {0};
++    vmTable.GetEnv = get_env;
++    JavaVM vm = &vmTable;
++    if (argc == 2 && strcmp(argv[1], "--legacy") == 0)
++    {
++        legacy = true;
++        assert(AndroidCryptoNative_InitLibraryOnLoad(&vm, NULL) == JNI_VERSION_1_6);
++        assert(g_hostClassLoader == NULL && legacyHelperLoads == 3 && registrations == 1);
++        puts("PASS traditional JNI_OnLoad retains application helper lookup");
++        return 0;
++    }
++    assert(AndroidCryptoNative_InitWithClassLoader(NULL, loader) == JNI_ERR);
++    assert(AndroidCryptoNative_InitWithClassLoader(&vm, NULL) == JNI_ERR);
++    validLoader = false;
++    assert(AndroidCryptoNative_InitWithClassLoader(&vm, loader) == JNI_ERR);
++    validLoader = true;
++    missingHelper = true;
++    assert(AndroidCryptoNative_InitWithClassLoader(&vm, loader) == JNI_ERR);
++    assert(gJvm == NULL && g_hostClassLoader == NULL && pendingException);
++    assert(globalRefs == 1 && globalDeletes == 1 && registrations == 0);
++    pendingException = missingHelper = false;
++    helperLoads = 0;
++    assert(AndroidCryptoNative_InitWithClassLoader(&vm, loader) == JNI_VERSION_1_6);
++    assert(gJvm == &vm && g_hostClassLoader == loader && helperLoads == 6 && registrations == 1);
++    assert(AndroidCryptoNative_InitWithClassLoader(&vm, loader) == JNI_ERR);
++    assert(registrations == 1);
++    assert(AndroidCryptoNative_InitLibraryOnLoad(&vm, NULL) == JNI_ERR);
++    puts("PASS explicit crypto host initialization, private helper lookup, failure cleanup and reinitialization rejection");
++}
+diff --git a/src/native/libs/System.Security.Cryptography.Native.Android/tests/host/stubs/android/log.h b/src/native/libs/System.Security.Cryptography.Native.Android/tests/host/stubs/android/log.h
+new file mode 100644
+index 00000000000000..b7dc59f167dffd
+--- /dev/null
++++ b/src/native/libs/System.Security.Cryptography.Native.Android/tests/host/stubs/android/log.h
+@@ -0,0 +1,5 @@
++#pragma once
++#include <stdarg.h>
++enum { ANDROID_LOG_DEBUG = 3, ANDROID_LOG_INFO = 4, ANDROID_LOG_ERROR = 6, ANDROID_LOG_FATAL = 7 };
++static inline int __android_log_vprint(int priority, const char* tag, const char* format, va_list args) { return 0; }
++static inline int __android_log_print(int priority, const char* tag, const char* format, ...) { return 0; }
+diff --git a/src/native/libs/System.Security.Cryptography.Native.Android/tests/host/stubs/pal_config.h b/src/native/libs/System.Security.Cryptography.Native.Android/tests/host/stubs/pal_config.h
+new file mode 100644
+index 00000000000000..f6377241ad51de
+--- /dev/null
++++ b/src/native/libs/System.Security.Cryptography.Native.Android/tests/host/stubs/pal_config.h
+@@ -0,0 +1,8 @@
++#pragma once
++#define HAVE_BUILTIN_MUL_OVERFLOW 1
++#ifndef __BIONIC_ALLOC_SIZE
++#define __BIONIC_ALLOC_SIZE(...)
++#endif
++#ifndef __wur
++#define __wur
++#endif
+diff --git a/src/native/libs/System.Security.Cryptography.Native.Android/tests/host/test.sh b/src/native/libs/System.Security.Cryptography.Native.Android/tests/host/test.sh
+new file mode 100644
+index 00000000000000..70409647727c31
+--- /dev/null
++++ b/src/native/libs/System.Security.Cryptography.Native.Android/tests/host/test.sh
+@@ -0,0 +1,18 @@
++#!/usr/bin/env bash
++set -euo pipefail
++test_root=$(cd "$(dirname "$0")" && pwd)
++repository_root=$(cd "$test_root/../../../../../.." && pwd)
++build_root=$(mktemp -d "${TMPDIR:-/tmp}/android-crypto-host.XXXXXX")
++trap 'rm -rf -- "$build_root"' EXIT
++: "${ANDROID_NDK_ROOT:?Set ANDROID_NDK_ROOT to an NDK containing jni.h}"
++jni_header=$(find "$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt" -path '*/sysroot/usr/include/jni.h' -print -quit)
++test -n "$jni_header"
++mkdir -p "$build_root/include"
++cp "$jni_header" "$build_root/include/jni.h"
++"${CC:-cc}" -std=gnu11 -DTARGET_ANDROID -ffunction-sections -fdata-sections \
++    -Wno-unused-parameter -Wno-unused-function \
++    -I"$build_root/include" -I"$test_root/stubs" \
++    -I"$repository_root/src/native/libs/Common" -I"$repository_root/src/native" \
++    "$test_root/host_init_test.c" -Wl,--gc-sections -pthread -o "$build_root/host-init-test"
++"$build_root/host-init-test"
++"$build_root/host-init-test" --legacy

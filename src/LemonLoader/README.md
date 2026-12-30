@@ -25,7 +25,7 @@ Scripts and ZIP editors can install the same Loader through the documented
 - [Contribute](CONTRIBUTING.md), [report vulnerabilities](SECURITY.md)
 
 Loader builds from the dependency sources vendored beside it in this monorepo,
-pinned by `eng/components.lock.json` at the repository root. Normal product
+pinned by `eng/provenance.lock.json` at the repository root. Normal product
 builds consume validated runtime packs. Compiling dotnet/runtime is a separate
 maintainer workflow, not an implicit step of every Loader build.
 

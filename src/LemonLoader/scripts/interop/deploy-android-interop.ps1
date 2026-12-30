@@ -15,7 +15,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot "..\common\AndroidToolchain.ps1")
+. (Join-Path $PSScriptRoot "../common/AndroidToolchain.ps1")
 $source = [System.IO.Path]::GetFullPath($InteropDirectory)
 if (-not (Test-Path -LiteralPath $source -PathType Container)) {
     throw "Interop directory does not exist: $source"
@@ -44,10 +44,10 @@ if (-not (($packagePath -join "`n") -match "package:")) {
     throw "Package is not installed on ${Serial}: $PackageName"
 }
 
-$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
+$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "../.."))
 if ([string]::IsNullOrWhiteSpace($BackupDirectory)) {
     $stamp = (Get-Date -Format "yyyyMMdd-HHmmss") + '-' + [Guid]::NewGuid().ToString('N')
-    $BackupDirectory = Join-Path $repositoryRoot "Output\DeviceBackups\device-interop-backup-$stamp"
+    $BackupDirectory = Join-Path $repositoryRoot "Output/DeviceBackups/device-interop-backup-$stamp"
 }
 $backup = [System.IO.Path]::GetFullPath($BackupDirectory)
 if (Test-Path -LiteralPath $backup) { throw "Use a new backup directory: '$backup'." }

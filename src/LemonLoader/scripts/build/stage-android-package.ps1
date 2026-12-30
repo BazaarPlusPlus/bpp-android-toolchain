@@ -20,19 +20,18 @@ param(
     [string]$HarmonyXSourceRoot,
     [string]$JavaInteropSourceRoot,
 
-    [ValidateSet('android','bionic')][string]$RuntimeProfile,
+    [ValidateSet('android')][string]$RuntimeProfile,
     [switch]$DevelopmentBuild
 )
 
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot "..\common\AndroidToolchain.ps1")
-$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
-. (Join-Path $PSScriptRoot "..\common\AndroidDependencies.ps1")
-. (Join-Path $PSScriptRoot "..\common\AndroidPayload.ps1")
+. (Join-Path $PSScriptRoot "../common/AndroidToolchain.ps1")
+$repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "../.."))
+. (Join-Path $PSScriptRoot "../common/AndroidDependencies.ps1")
+. (Join-Path $PSScriptRoot "../common/AndroidPayload.ps1")
 . (Join-Path $PSScriptRoot '../common/RuntimeProfiles.ps1')
 $profile = Get-RuntimeProfile -Name $RuntimeProfile
 $assetLayoutVersion = 9
-$useOpenSsl = $profile.cryptoBackend -eq 'openssl'
 if ([string]::IsNullOrWhiteSpace($DotnetRuntimeVersion)) {
     $DotnetRuntimeVersion = $profile.version
 }
@@ -81,7 +80,7 @@ function Copy-NormalizedTextFile {
 }
 
 $outputRoot = [System.IO.Path]::GetFullPath(
-    (Join-Path $repositoryRoot "Output\$Configuration\linux-bionic-arm64"))
+    (Join-Path $repositoryRoot "Output/$Configuration/linux-bionic-arm64"))
 $packageRoot = [System.IO.Path]::GetFullPath((Join-Path $outputRoot "package"))
 $expectedPrefix = $outputRoot.TrimEnd(
     [System.IO.Path]::DirectorySeparatorChar,
@@ -133,7 +132,7 @@ if (Test-Path -LiteralPath $packageRoot) {
     Remove-Item -LiteralPath $packageRoot -Recurse -Force
 }
 
-$nativeOutput = Join-Path $packageRoot "lib\arm64-v8a"
+$nativeOutput = Join-Path $packageRoot "lib/arm64-v8a"
 $assetsOutput = Join-Path $packageRoot "assets"
 $payloadOutput = Join-Path $assetsOutput "LemonLoader"
 $runtimeOutput = Join-Path $payloadOutput "runtime"
@@ -141,7 +140,7 @@ $melonOutput = Join-Path $runtimeOutput "loader"
 $dotnetOutput = Join-Path $runtimeOutput "dotnet"
 $deploymentOutput = Join-Path $payloadOutput "deployment"
 $sharedRuntimeOutput = Join-Path $dotnetOutput `
-    "shared\Microsoft.NETCore.App\$DotnetRuntimeVersion"
+    "shared/Microsoft.NETCore.App/$DotnetRuntimeVersion"
 
 New-Item -ItemType Directory -Force -Path $nativeOutput | Out-Null
 Copy-Item -LiteralPath $bootstrap -Destination (Join-Path $nativeOutput "libmain.so")
@@ -161,7 +160,7 @@ $dependencyLicenses = [ordered]@{
     "HarmonyX/LICENSE" = Join-Path $dependencySourceRoots.HarmonyX "LICENSE"
     "HarmonyX/LICENSE.Harmony" = Join-Path $dependencySourceRoots.HarmonyX "LICENSE.Harmony"
     "MonoMod/LICENSE" = Join-Path $dependencySourceRoots.MonoMod "LICENSE"
-    "MonoMod.Common/LICENSE" = Join-Path $dependencySourceRoots.MonoMod "MonoMod.Common\LICENSE"
+    "MonoMod.Common/LICENSE" = Join-Path $dependencySourceRoots.MonoMod "MonoMod.Common/LICENSE"
 }
 foreach ($license in $dependencyLicenses.GetEnumerator()) {
     $licenseSource = [IO.Path]::GetFullPath($license.Value)
@@ -172,7 +171,7 @@ foreach ($license in $dependencyLicenses.GetEnumerator()) {
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $licenseOutput) | Out-Null
     Copy-NormalizedTextFile -Source $licenseSource -Destination $licenseOutput
 }
-$runtimeLegalOutput = Join-Path $packageRoot "licenses\dotnet-runtime"
+$runtimeLegalOutput = Join-Path $packageRoot "licenses/dotnet-runtime"
 New-Item -ItemType Directory -Force -Path $runtimeLegalOutput | Out-Null
 foreach ($legalFile in @("LICENSE.TXT", "THIRD-PARTY-NOTICES.TXT")) {
     Copy-NormalizedTextFile `
@@ -181,12 +180,6 @@ foreach ($legalFile in @("LICENSE.TXT", "THIRD-PARTY-NOTICES.TXT")) {
 }
 
 Copy-DirectoryContents -Source $managedSource -Destination $melonOutput
-if ($useOpenSsl) {
-    $opensslLegalOutput = Join-Path $packageRoot 'licenses/OpenSSL'
-    New-Item -ItemType Directory -Force -Path $opensslLegalOutput | Out-Null
-    Copy-NormalizedTextFile -Source (Join-Path $managedRuntimeBuildRoot 'licenses/OpenSSL/LICENSE.txt') `
-        -Destination (Join-Path $opensslLegalOutput 'LICENSE.txt')
-}
 $documentationPath = Join-Path $melonOutput "Documentation"
 if (Test-Path -LiteralPath $documentationPath) {
     Remove-Item -LiteralPath $documentationPath -Recurse -Force
@@ -197,8 +190,8 @@ foreach ($deploymentDirectory in @("Mods", "Plugins", "UserLibs", "UserData")) {
 }
 
 $desktopOnlyDirectories = @(
-    (Join-Path $melonOutput "Dependencies\MonoBleedingEdgePatches"),
-    (Join-Path $melonOutput "Dependencies\NetStandardPatches")
+    (Join-Path $melonOutput "Dependencies/MonoBleedingEdgePatches"),
+    (Join-Path $melonOutput "Dependencies/NetStandardPatches")
 )
 foreach ($desktopOnlyDirectory in $desktopOnlyDirectories) {
     if (Test-Path -LiteralPath $desktopOnlyDirectory) {
@@ -215,16 +208,16 @@ Assert-LoaderFiles -LoaderRoot $melonOutput -AllowSymbols:($Configuration -ne "R
 
 if ($Configuration -eq "Release") {
     $sourceBuiltAssemblies = @(
-        (Join-Path $melonOutput "net6\MelonLoader.dll"),
-        (Join-Path $melonOutput "net6\Java.Interop.dll"),
-        (Join-Path $melonOutput "net6\MelonLoader.NativeHost.dll"),
-        (Join-Path $melonOutput "net6\Il2CppInterop.Common.dll"),
-        (Join-Path $melonOutput "net6\Il2CppInterop.HarmonySupport.dll"),
-        (Join-Path $melonOutput "net6\Il2CppInterop.Runtime.dll"),
-        (Join-Path $melonOutput "net6\0Harmony.dll"),
-        (Join-Path $melonOutput "net6\MonoMod.RuntimeDetour.dll"),
-        (Join-Path $melonOutput "net6\MonoMod.Utils.dll"),
-        (Join-Path $melonOutput "Dependencies\SupportModules\Il2Cpp.dll")
+        (Join-Path $melonOutput "net6/MelonLoader.dll"),
+        (Join-Path $melonOutput "net6/Java.Interop.dll"),
+        (Join-Path $melonOutput "net6/MelonLoader.NativeHost.dll"),
+        (Join-Path $melonOutput "net6/Il2CppInterop.Common.dll"),
+        (Join-Path $melonOutput "net6/Il2CppInterop.HarmonySupport.dll"),
+        (Join-Path $melonOutput "net6/Il2CppInterop.Runtime.dll"),
+        (Join-Path $melonOutput "net6/0Harmony.dll"),
+        (Join-Path $melonOutput "net6/MonoMod.RuntimeDetour.dll"),
+        (Join-Path $melonOutput "net6/MonoMod.Utils.dll"),
+        (Join-Path $melonOutput "Dependencies/SupportModules/Il2Cpp.dll")
     )
     foreach ($assembly in $sourceBuiltAssemblies) {
         if (-not (Test-Path -LiteralPath $assembly -PathType Leaf)) {
@@ -267,7 +260,7 @@ Get-ChildItem -LiteralPath $runtimeNative -File |
     Where-Object {
         $_.Extension -eq ".so" -and
         $_.Name -ne "libhostfxr.so" -and
-        ($useOpenSsl -or $_.Name -ne "libSystem.Security.Cryptography.Native.OpenSsl.so") -and
+        ($_.Name -ne "libSystem.Security.Cryptography.Native.OpenSsl.so") -and
         ($Configuration -ne "Release" -or
             $_.Name -notin @("libmscordaccore.so", "libmscordbi.so"))
     } |
@@ -412,6 +405,7 @@ $manifestFiles = Get-ChildItem -LiteralPath $packageRoot -File -Recurse |
     }
 $manifest = [ordered]@{
     formatVersion = 3
+    version = (Get-Content (Join-Path $repositoryRoot '../../VERSION') -Raw).Trim()
     runtimeRid = $profile.rid
     managedRuntimeVersion = $DotnetRuntimeVersion
     managedRuntimeSourceRevision = $ManagedRuntimeRevision

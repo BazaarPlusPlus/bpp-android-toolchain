@@ -10,6 +10,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../../MelonLoader/Properties/BuildInfo.cs" />
+    <Compile Include="../../../MelonLoader/Semver/*.cs" />
+    <None Include="../../../../../VERSION" Link="VERSION" CopyToOutputDirectory="Always" />
     <Compile Include="../../../MelonLoader/LoaderConfig.cs" Link="LoaderConfig.cs" />
     <Compile Include="../../../MelonLoader/NativeUtils/NativeHooks.cs" Link="NativeHooks.cs" />
     <Compile Include="../../../MelonLoader/InternalUtils/BootstrapInterop.cs" Link="BootstrapInterop.cs" />

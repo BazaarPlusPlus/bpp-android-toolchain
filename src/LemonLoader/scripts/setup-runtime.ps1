@@ -1,7 +1,7 @@
 #requires -Version 7.0
 [CmdletBinding(DefaultParameterSetName = 'Source')]
 param(
-    [ValidateSet('android', 'bionic')][string]$RuntimeProfile = 'android',
+    [ValidateSet('android')][string]$RuntimeProfile = 'android',
     [Parameter(ParameterSetName = 'Source')][string]$SourceRoot,
     [Parameter(ParameterSetName = 'Pack', Mandatory)][switch]$Pack,
     [Parameter(ParameterSetName = 'Pack')][string]$PackRoot
@@ -19,5 +19,5 @@ if ($Pack) {
 }
 $source = Get-RuntimeSourceRoot -Profile $profile -SourceRoot $SourceRoot
 Initialize-AndroidSourceCheckout -Path $source -Url (Get-RuntimeRepositoryUrl) `
-    -Revision $profile.archiveRevision, $profile.revision -AllowUntracked
+    -Revision $profile.revision -AllowUntracked
 Write-Host "Runtime source: $source"

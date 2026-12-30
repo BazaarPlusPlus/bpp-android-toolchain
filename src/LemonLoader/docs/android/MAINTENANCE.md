@@ -20,7 +20,7 @@ Do not mix a major upstream rebase with a runtime or payload-format migration.
 
 | Dependency | Maintained form |
 | --- | --- |
-| Android NDK | Exact r27d revision in `eng/AndroidDependencies.props` |
+| Android NDK | Exact r27d revision in `eng/toolchain.lock.json` |
 | Dobby | Vendored source built by the bootstrap CMake graph |
 | plthook | Unmodified vendored source with commit provenance |
 | Il2CppInterop | Vendored source; Runtime/HarmonySupport and CLI built from it |
@@ -38,7 +38,7 @@ the exact hashes for a particular artifact.
 2. Keep each root-cause fix and its regression in one reviewable commit.
 3. Update the component's `PATCHES.md` and removal condition.
 4. Build and test the component independently.
-5. Update its entry in `eng/components.lock.json` at the monorepo root.
+5. Update its entry in `eng/provenance.lock.json` at the monorepo root.
 6. Run the consumer probe and its normal release validation.
 
 Do not compensate for a source incompatibility with a post-build IL or byte
@@ -46,19 +46,15 @@ patch in LemonLoader or the Patcher.
 
 ## Updating CoreCLR
 
-The runtime repository has a separate lifecycle because a complete Android
-CoreCLR build is expensive. Both active .NET 11 profiles use one reviewed
-upstream `main` commit from `eng/runtime-profiles.json`. Build Android ARM64 and
-Linux Bionic ARM64 from the same checkout with separate intermediates.
-CoreCLR 10 recovery is retired; do not select its historical branch for new builds.
+Use the [CoreCLR build guide](../../../../runtime/coreclr/README.md) to
+check and rebuild the pinned upstream revision with the Android patches.
 
 Validate architecture, Bionic imports, host exports, cryptography files, helper
 DEX, 16 KiB ELF alignment, and embedded application-context acceptance. Publish the pack
 with its SHA-256 and source revision, then update LemonLoader's dependency
 manifest. Normal loader builds consume that artifact and do not rebuild CoreCLR.
 
-Android uses the JNI crypto library and an embedded helper DEX; Bionic uses
-private OpenSSL libraries and attribution. Active products require API 26.
+Android uses the JNI crypto library and an embedded helper DEX. Active products require API 26.
 Bootstrap compilation verifies the runtime pack and the explicit ClassLoader
 initialization export, embeds the DEX, and records local input identities.
 Staging checks those identities and the full embedded bytes before omitting the
@@ -132,7 +128,7 @@ canonical dotnet/runtime ancestry:
 ```powershell
 & ./scripts/scan-publication.ps1 -GitleaksPath "<gitleaks>" `
     -RuntimeRepository "<runtime-source>" -RuntimeUpstreamBase "<full-upstream-commit>" `
-    -ArchivePath @("<android-runtime-archive>", "<bionic-runtime-archive>")
+    -ArchivePath "<android-runtime-archive>"
 ```
 
 Both runtime arguments are required together. The full base commit must exist and

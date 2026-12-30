@@ -27,7 +27,7 @@ foreach ($script in Get-ChildItem -LiteralPath (Join-Path $repositoryRoot 'scrip
 }
 if ($failures.Count) { throw ($failures -join "`n") }
 if (@(Get-RuntimeProfileSelection).Count -ne 1 -or
-    ((Get-RuntimeProfileSelection -Name all).name -join ',') -cne 'android,bionic') { throw 'Runtime profile selection regression.' }
+    ((Get-RuntimeProfileSelection -Name all).name -join ',') -cne 'android') { throw 'Runtime profile selection regression.' }
 $rejected = $false
 try { Get-RuntimeProfileSelection -Name invalid | Out-Null } catch { $rejected = $true }
 if (!$rejected) { throw 'Invalid runtime profile was accepted.' }
