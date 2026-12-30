@@ -38,7 +38,7 @@ MonoMod's JIT hook, or when the runtime would ignore the locked ReadyToRun image
    `packUrl`, `packSha256` and `packSourceRevision`.
 
 With no arguments the script performs a full Linux build using the same
-sequence. Use the [manual workflow](../../.github/workflows/build-coreclr.yml)
+sequence, then runs [package-coreclr.sh](package-coreclr.sh) on the finished checkout. Use the [manual workflow](../../.github/workflows/build-coreclr.yml)
 for prerequisites. The script normalizes the shipping runtime NuGet package,
 compiles the Android crypto JAR with D8, checks AArch64 ELF loads for at least
 16 KiB alignment, verifies the class-loader export, and writes the ZIP,

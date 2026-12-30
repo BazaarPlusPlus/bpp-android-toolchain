@@ -53,17 +53,4 @@ if [[ $mode == --check-patches ]]; then exit 0; fi
 export ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-${ANDROID_HOME:?}}
 export ANDROID_NDK_ROOT=${ANDROID_NDK_ROOT:-$ANDROID_SDK_ROOT/ndk/$(pin .android.AndroidNdkRevision)}
 (cd "$src" && ./build.sh "${args[@]}" "-p:RestoreConfigFile=$src/NuGet.config")
-packages=("$src"/artifacts/packages/Release/Shipping/Microsoft.NETCore.App.Runtime."$rid".*.nupkg)
-[[ ${#packages[@]} == 1 && -f ${packages[0]} ]]
-scripts=$root/src/LemonLoader/scripts
-pack=$work/pack
-out=$root/artifacts/coreclr
-pwsh -File "$scripts/build/prepare-runtime-pack.ps1" -RuntimeProfile android \
-    -Nupkg "${packages[0]}" -ExpectedSha256 "$(sha256sum "${packages[0]}" | cut -d' ' -f1)" \
-    -RuntimeSourceRoot "$src" -Destination "$pack" -LinuxAndroidSdkRoot "$ANDROID_SDK_ROOT" -LinuxJavaHome "$JAVA_HOME"
-bash "$scripts/test/inspect-runtime-native.sh" "$pack" "$rid" "$src"
-dex=$pack/native/lemonloader-coreclr-crypto.dex
-[[ $(head -c 4 "$dex") == dex && $(wc -c < "$dex") -ge 112 ]]
-pwsh -File "$scripts/build/package-runtime.ps1" -RuntimeProfile android -RuntimePackRoot "$pack" -OutputRoot "$out"
-cp "$dex" "$out/"
-(cd "$out" && sha256sum lemonloader-coreclr-crypto.dex >lemonloader-coreclr-crypto.dex.sha256 && sha256sum -c ./*.sha256)
+bash "$root/runtime/coreclr/package-coreclr.sh" "$src"
